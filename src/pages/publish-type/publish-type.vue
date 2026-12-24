@@ -33,7 +33,7 @@
           <view class="post-type-copy">
             <view class="post-type-en">VIDEO POST</view>
             <view class="post-type-title">视频发布</view>
-            <view class="post-type-desc">选择 1 个不超过 50MB 的视频，不用再上传图片。</view>
+            <view class="post-type-desc">用视频记录，分享想分享的此刻。</view>
           </view>
           <text class="post-type-arrow">›</text>
         </view>

@@ -8,7 +8,7 @@
     <view v-if="isValidType" class="page">
       <text class="eyebrow">SHARE A MOMENT</text>
       <view class="title" style="font-size:58rpx">{{ headline }}</view>
-      <view class="publish-tip">{{ tip }}</view>
+      <view v-if="tip" class="publish-tip">{{ tip }}</view>
 
       <template v-if="postType === 'image'">
         <view class="pub-images">
@@ -128,7 +128,7 @@ const POST_TYPES = {
   video: {
     title: '视频发布',
     headline: '此刻，想记录哪个瞬间？',
-    tip: '视频发布：只上传 1 个视频（≤50MB），不需要添加图片。',
+      tip: '',
     placeholder: '给视频配句话（可选）…'
   }
 };
