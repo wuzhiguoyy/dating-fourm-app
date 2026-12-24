@@ -132,7 +132,7 @@ button::after {
 /* welcome */
 .welcome-screen {
   position: relative; min-height: 100vh; overflow: hidden; color: #fffdf7;
-  background: linear-gradient(180deg, rgba(9,33,27,.42), rgba(9,33,27,.1) 38%, rgba(10,35,29,.84)), url("https://m.soulmdo.com/assets/photos/x01.jpg") center / cover no-repeat;
+  background: linear-gradient(180deg, rgba(9,33,27,.42), rgba(9,33,27,.1) 38%, rgba(10,35,29,.84)), url("/static/photos/x01.jpg") center / cover no-repeat;
 }
 .welcome-top { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--status-bar-height) + 32rpx) 40rpx 20rpx; }
 .welcome-copy { padding: 120rpx 44rpx 0; }
@@ -150,6 +150,7 @@ button::after {
 .auth-title { font-family: Georgia, "Noto Serif SC", serif; font-size: 66rpx; line-height: 1.2; letter-spacing: -2rpx; margin: 12rpx 0; }
 .auth-sub { color: #6e8079; font-size: 25rpx; line-height: 1.8; margin: 0 0 36rpx; }
 .auth-foot { margin-top: 30rpx; text-align: center; font-size: 24rpx; color: #6e8079; }
+.auth-foot .link { display: inline-block; margin-inline-start: .35em; }
 .code-row { display: flex; gap: 16rpx; align-items: center; }
 .code-row .input { flex: 1; }
 .code-button { height: 92rpx; min-width: 210rpx; padding: 0 20rpx; border-radius: 26rpx; border: 1px solid rgba(23,61,53,.14); background: #fffdf7; color: #17352f; font-size: 24rpx; display: flex; align-items: center; justify-content: center; }

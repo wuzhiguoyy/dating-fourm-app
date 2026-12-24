@@ -1,7 +1,7 @@
 {
     "name" : "soulmdo",
     "appid" : "__UNI__1A820C7",
-    "description" : "soulmdo 同频社交与交友聊天：发现同频的人、分享此刻、私信聊天、语音通话。",
+    "description" : "soulmdo is an open-source, interest-based social and dating app with discovery, moments, private chat, voice calls and account security.",
     "versionName" : "0.1.1",
     "versionCode" : 11,
     "transformPx" : false,
@@ -51,7 +51,7 @@
             "ios" : {
                 "bundleid" : "com.soulmdo.app",
                 "privacyDescription" : {
-                    "NSMicrophoneUsageDescription" : "用于一对一语音通话"
+                    "NSMicrophoneUsageDescription" : "Used for one-to-one voice calls."
                 },
                 "dSYMs" : false
             },
@@ -97,8 +97,8 @@
         }
     },
     "h5" : {
-        "title" : "soulmdo · 同频社交与交友聊天",
-        "description" : "soulmdo 同频社交与交友聊天平台：从共同兴趣出发，发现同频的人，分享动态，私信聊天与语音通话。",
+        "title" : "soulmdo — Open-Source Social & Dating App",
+        "description" : "Open-source interest-based social and dating app with moments, private chat and WebRTC voice calls. Built with uni-app and Vue 3.",
         "router" : {
             "mode" : "hash"
         }

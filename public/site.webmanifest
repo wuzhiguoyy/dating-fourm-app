@@ -1,8 +1,8 @@
 {
-  "name": "soulmdo · 同频社交与交友聊天",
+  "name": "soulmdo — Open-Source Social & Dating App",
   "short_name": "soulmdo",
-  "description": "从共同兴趣出发，发现同频的人，聊聊真正聊得来的话题。",
-  "lang": "zh-CN",
+  "description": "Find people on your wavelength. Interest-based discovery, moments, private chat and voice calls.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",

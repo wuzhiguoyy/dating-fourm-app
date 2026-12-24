@@ -1,24 +1,33 @@
 {
   "name": "soulmdo-app",
   "version": "0.1.1",
-  "description": "soulmdo 同频社交与交友聊天移动端：uni-app 一份源码构建 App、H5 与微信小程序，包含发现、动态、私信、发布与语音通话。",
+  "description": "soulmdo is an open-source social and dating app built with uni-app and Vue 3. Ship Android, H5 and WeChat Mini Program from one codebase, with interest discovery, moments, private chat and WebRTC voice calls.",
   "private": true,
   "type": "module",
   "license": "MIT",
   "homepage": "https://m.soulmdo.com/",
   "repository": {
     "type": "git",
-    "url": "https://gitee.com/wuzhiguo/dating-fourm-app.git"
+    "url": "https://github.com/wuzhiguoyy/dating-fourm-app.git"
   },
   "keywords": [
     "soulmdo",
     "uni-app",
     "vue3",
-    "dating",
+    "dating-app",
+    "open-source-dating-app",
     "social-network",
-    "chat",
+    "open-source-social-network",
+    "interest-based-dating",
+    "friend-finder",
+    "instant-messaging",
+    "webrtc",
+    "voice-chat",
     "wechat-miniprogram",
-    "webrtc"
+    "android-app",
+    "h5",
+    "seo",
+    "mit-license"
   ],
   "engines": {
     "node": ">=18"
@@ -47,5 +56,9 @@
     "@dcloudio/uni-uts-v1": "3.0.0-alpha-5030720261117001",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030720261117001",
     "vite": "5.2.8"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/wuzhiguoyy/dating-fourm-app/issues"
+  },
+  "author": "soulmdo.com"
 }

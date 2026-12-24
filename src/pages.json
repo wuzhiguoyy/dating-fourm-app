@@ -2,83 +2,83 @@
   "pages": [
     {
       "path": "pages/launch/launch",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "soulmdo · 同频社交与交友聊天" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "soulmdo — Open-Source Social & Dating App" }
     },
     {
       "path": "pages/welcome/welcome",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "soulmdo · 同频社交与交友聊天" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "soulmdo — Open-Source Social & Dating App" }
     },
     {
       "path": "pages/login/login",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "登录 · soulmdo 同频社交" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Log in · soulmdo" }
     },
     {
       "path": "pages/register/register",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "注册 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Create account · soulmdo" }
     },
     {
       "path": "pages/onboarding/onboarding",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "完善资料 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Complete your profile · soulmdo" }
     },
     {
       "path": "pages/discover/discover",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发现同频的人 · soulmdo", "enablePullDownRefresh": true }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Discover people on your wavelength · soulmdo", "enablePullDownRefresh": true }
     },
     {
       "path": "pages/discover-results/discover-results",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "同频推荐 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Recommended people · soulmdo" }
     },
     {
       "path": "pages/profile/profile",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "个人主页 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Profile · soulmdo" }
     },
     {
       "path": "pages/chat/chat",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "私信聊天 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Private chat · soulmdo" }
     },
     {
       "path": "pages/call/call",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "语音通话 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Voice call · soulmdo" }
     },
     {
       "path": "pages/moments/moments",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "动态广场 · soulmdo", "enablePullDownRefresh": true }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Moments · soulmdo", "enablePullDownRefresh": true }
     },
     {
       "path": "pages/moment-detail/moment-detail",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "动态详情 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Post details · soulmdo" }
     },
     {
       "path": "pages/publish/publish",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发布动态 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "New post · soulmdo" }
     },
     {
       "path": "pages/publish-type/publish-type",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发布 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Create · soulmdo" }
     },
     {
       "path": "pages/notifications/notifications",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "通知中心 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Notifications · soulmdo" }
     },
     {
       "path": "pages/account-security/account-security",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "账号安全 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Account security · soulmdo" }
     },
     {
       "path": "pages/blocklist/blocklist",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "黑名单 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Blocked accounts · soulmdo" }
     },
     {
       "path": "pages/report/report",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "举报 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Report · soulmdo" }
     },
     {
       "path": "pages/messages/messages",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "消息 · soulmdo" }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "Messages · soulmdo" }
     },
     {
       "path": "pages/me/me",
-      "style": { "navigationStyle": "custom", "navigationBarTitleText": "我的主页 · soulmdo", "enablePullDownRefresh": true }
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "My profile · soulmdo", "enablePullDownRefresh": true }
     }
   ],
   "tabBar": {
@@ -102,7 +102,7 @@
   },
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "soulmdo · 同频社交与交友聊天",
+    "navigationBarTitleText": "soulmdo — Open-Source Social & Dating App",
     "navigationBarBackgroundColor": "#f5f0e6",
     "backgroundColor": "#f5f0e6",
     "navigationStyle": "custom"
