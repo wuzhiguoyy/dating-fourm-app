@@ -1,0 +1,95 @@
+{
+  "id": "soulmdo-google-auth",
+  "displayName": "Android Google 授权登录 UTS 插件｜谷歌登录",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "uni-app Android Google 授权登录 UTS 插件：用 Credential Manager 取 ID Token 交后端验签；区分取消、无 GMS、无账号。",
+  "keywords": [
+    "Google登录",
+    "谷歌登录",
+    "Google授权登录",
+    "Android",
+    "CredentialManager"
+  ],
+  "engines": {
+    "HBuilderX": "^5.39.0",
+    "uni-app": "^5.39.0"
+  },
+  "dcloudext": {
+    "type": "uts",
+    "category": [
+      "uts插件",
+      "API插件"
+    ],
+    "contact": {
+      "qq": ""
+    },
+    "declaration": {
+      "ads": "无",
+      "data": "插件不向作者服务器上传或保存任何数据。登录时由设备上的 Google Play 服务处理 Google 账号凭据，将 Google ID Token 返回给应用；是否提交给业务后端及后续数据处理由接入者决定。Google 服务的数据处理适用 Google 隐私政策：https://policies.google.com/privacy",
+      "permissions": "无（插件不新增 Android 系统权限；应用需具备网络访问能力以使用 Google 服务）"
+    },
+    "npmurl": ""
+  },
+  "uni_modules": {
+    "dependencies": [],
+    "platforms": {
+      "cloud": {
+        "tcb": "x",
+        "aliyun": "x",
+        "alipay": "x"
+      },
+      "client": {
+        "uni-app": {
+          "vue": {
+            "vue2": "x",
+            "vue3": "√"
+          },
+          "web": {
+            "safari": "x",
+            "chrome": "x"
+          },
+          "app": {
+            "vue": "√",
+            "nvue": "x",
+            "android": {
+              "minVersion": "6.0",
+              "extVersion": "1.0.0"
+            },
+            "ios": "x",
+            "harmony": "x"
+          },
+          "mp": {
+            "weixin": "x",
+            "alipay": "x",
+            "toutiao": "x",
+            "baidu": "x",
+            "kuaishou": "x",
+            "jd": "x",
+            "harmony": "x",
+            "qq": "x",
+            "lark": "x"
+          },
+          "quickapp": {
+            "huawei": "x",
+            "union": "x"
+          }
+        },
+        "uni-app-x": {
+          "web": {
+            "safari": "x",
+            "chrome": "x"
+          },
+          "app": {
+            "android": "x",
+            "ios": "x",
+            "harmony": "x"
+          },
+          "mp": {
+            "weixin": "x"
+          }
+        }
+      }
+    }
+  }
+}

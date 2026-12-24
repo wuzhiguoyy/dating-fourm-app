@@ -1,0 +1,26 @@
+{
+  "name": "soulmdo · 同频社交与交友聊天",
+  "short_name": "soulmdo",
+  "description": "从共同兴趣出发，发现同频的人，聊聊真正聊得来的话题。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f0e6",
+  "theme_color": "#173d35",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+/**
+ * Google 授权登录 UTS 插件对外类型。
+ *
+ * 当前版本仅实现 Android App（API 23+），只负责取得 Google 签发的 idToken。
+ * idToken 必须交给业务后端验签，客户端不得把 idToken 当作已登录凭据。
+ */
+
+/** signInWithGoogle 的成功结果。idToken 为 Google 签发的原始 ID Token。 */
+export type SignInWithGoogleSuccess = {
+	/** 交给业务后端校验签名、aud、iss、exp 等声明；不要写入日志。 */
+	idToken: string
+}
+
+/** signInWithGoogle 的失败结果。errCode 为本插件定义的稳定错误码。 */
+export type SignInWithGoogleFail = {
+	/** 1001 参数无效；1002 平台不支持；1003 无可用 Activity；1004 登录进行中；1005 GMS 不可用；1006 GMS 需更新；1007 无可用账号/凭据；1008 用户取消；1009 配置或服务提供者异常；1010 无效凭据；1099 其他失败。 */
+	errCode: number
+	/** 可展示给用户的简短提示；不包含 idToken 或其他凭据。 */
+	errMsg: string
+}
+
+/** signInWithGoogle 的调用参数。 */
+export type SignInWithGoogleOptions = {
+	/** Google Cloud 中 Web 应用类型的 OAuth Client ID，用作 ID Token 的 audience。 */
+	serverClientId: string
+	/** 成功回调，成功后原样返回 idToken。 */
+	success?: (res: SignInWithGoogleSuccess) => void
+	/** 失败或取消回调。 */
+	fail?: (err: SignInWithGoogleFail) => void
+	/** 成功或失败后一定且仅调用一次。 */
+	complete?: () => void
+}
+
+/**
+ * 调起 Android Credential Manager 的 Google 账号选择界面。
+ *
+ * 当前 Android 实现使用 getCredentialAsync（Credential Manager 1.3.0 提供的
+ * Java/UTS 可调用异步入口）完成同一流程；不会自动选择账号，也不会静默登录。
+ * 不支持 Android 以外的运行平台，这些平台会以 errCode=1002 失败。
+ */
+export type SignInWithGoogle = (options: SignInWithGoogleOptions) => void

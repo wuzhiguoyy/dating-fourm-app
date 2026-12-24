@@ -1,0 +1,182 @@
+import Activity from 'android.app.Activity'
+import ContextCompat from 'androidx.core.content.ContextCompat'
+import CredentialManager from 'androidx.credentials.CredentialManager'
+import CredentialManagerCallback from 'androidx.credentials.CredentialManagerCallback'
+import CustomCredential from 'androidx.credentials.CustomCredential'
+import GetCredentialRequest from 'androidx.credentials.GetCredentialRequest'
+import GetCredentialResponse from 'androidx.credentials.GetCredentialResponse'
+import GetCredentialException from 'androidx.credentials.exceptions.GetCredentialException'
+import GetCredentialCancellationException from 'androidx.credentials.exceptions.GetCredentialCancellationException'
+import GetCredentialInterruptedException from 'androidx.credentials.exceptions.GetCredentialInterruptedException'
+import GetCredentialProviderConfigurationException from 'androidx.credentials.exceptions.GetCredentialProviderConfigurationException'
+import GetCredentialUnknownException from 'androidx.credentials.exceptions.GetCredentialUnknownException'
+import GetCredentialUnsupportedException from 'androidx.credentials.exceptions.GetCredentialUnsupportedException'
+import NoCredentialException from 'androidx.credentials.exceptions.NoCredentialException'
+import { UTSAndroid } from 'io.dcloud.uts'
+import GoogleApiAvailability from 'com.google.android.gms.common.GoogleApiAvailability'
+import GetGoogleIdOption from 'com.google.android.libraries.identity.googleid.GetGoogleIdOption'
+import GoogleIdTokenCredential from 'com.google.android.libraries.identity.googleid.GoogleIdTokenCredential'
+import {
+	SignInWithGoogleOptions,
+	SignInWithGoogleSuccess,
+	SignInWithGoogleFail
+} from '../interface.uts'
+
+// 同一时间只允许一个 Credential Manager 请求，避免连续点击互相覆盖。
+let inProgress: boolean = false
+
+function errorMessage(errCode: number): string {
+	if (errCode == 1001) return '缺少有效的 serverClientId（请传入 Google Cloud 的 Web Client ID）'
+	if (errCode == 1002) return 'Google 原生登录仅支持 Android App，当前平台不支持'
+	if (errCode == 1003) return '当前没有可用的前台页面，请稍后重试'
+	if (errCode == 1004) return 'Google 登录正在进行中，请稍候'
+	if (errCode == 1005) return '设备缺少 Google Play 服务'
+	if (errCode == 1006) return 'Google Play 服务版本过低，请更新后重试'
+	if (errCode == 1007) return '未找到可用的 Google 账号，请先在系统设置中添加 Google 账号'
+	if (errCode == 1008) return '用户取消了 Google 登录'
+	if (errCode == 1009) return 'Google 登录服务配置异常，请检查依赖与 OAuth 配置'
+	if (errCode == 1010) return 'Google 返回的登录凭据无效，请重试'
+	return 'Google 登录失败，请稍后重试'
+}
+
+// 所有失败都走同一出口；不记录原生异常明细，避免把账号或凭据写入日志。
+function notifyFailure(options: SignInWithGoogleOptions, errCode: number): void {
+	const error: SignInWithGoogleFail = {
+		errCode: errCode,
+		errMsg: errorMessage(errCode)
+	}
+	options.fail?.(error)
+	options.complete?.()
+}
+
+class GoogleAuthCallback implements CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+	private options: SignInWithGoogleOptions
+
+	constructor(options: SignInWithGoogleOptions) {
+		super()
+		this.options = options
+	}
+
+	override onResult(result: GetCredentialResponse): void {
+		inProgress = false
+		let idToken = ''
+		try {
+			const credential = result.credential
+			// Google 返回的是 CustomCredential；按 type 精确识别 Google ID Token。
+			if (credential instanceof CustomCredential &&
+				credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+				const googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+				const returnedToken = googleCredential.idToken
+				if (returnedToken != null) {
+					idToken = returnedToken
+				}
+			}
+		} catch (error) {
+			notifyFailure(this.options, 1010)
+			return
+		}
+		if (idToken.length == 0) {
+			notifyFailure(this.options, 1010)
+			return
+		}
+		const success: SignInWithGoogleSuccess = { idToken: idToken }
+		this.options.success?.(success)
+		this.options.complete?.()
+	}
+
+	override onError(error: GetCredentialException): void {
+		inProgress = false
+		if (error instanceof GetCredentialCancellationException) {
+			notifyFailure(this.options, 1008)
+			return
+		}
+		if (error instanceof NoCredentialException) {
+			notifyFailure(this.options, 1007)
+			return
+		}
+		if (error instanceof GetCredentialProviderConfigurationException ||
+			error instanceof GetCredentialUnsupportedException) {
+			notifyFailure(this.options, 1009)
+			return
+		}
+		if (error instanceof GetCredentialInterruptedException ||
+			error instanceof GetCredentialUnknownException) {
+			notifyFailure(this.options, 1099)
+			return
+		}
+		notifyFailure(this.options, 1099)
+	}
+}
+
+/**
+ * 在 Android App 中调起 Google Credential Manager，返回原始 idToken。
+ *
+ * 依赖 AndroidX Credential Manager 1.3.0 的 getCredentialAsync：它是该版本
+ * 面向 Java/UTS 的公开异步入口，等价于 Kotlin 的挂起函数 getCredential。
+ * 必须传入 Activity 作为 Context，才能显示系统账号选择界面。
+ */
+export function signInWithGoogle(options: SignInWithGoogleOptions): void {
+	if (inProgress) {
+		notifyFailure(options, 1004)
+		return
+	}
+	const serverClientId = options.serverClientId.trim()
+	if (serverClientId.length == 0) {
+		notifyFailure(options, 1001)
+		return
+	}
+	const activity = UTSAndroid.getUniActivity()
+	if (activity == null) {
+		notifyFailure(options, 1003)
+		return
+	}
+	const currentActivity = activity as Activity
+	if (currentActivity.isFinishing() || currentActivity.isDestroyed()) {
+		notifyFailure(options, 1003)
+		return
+	}
+
+	// isGooglePlayServicesAvailable 的公开返回码：0 成功，2 需要升级。
+	// 1 为未安装、3 为被禁用，其余非 0 状态均按不可用处理。
+	let gmsStatus = -1
+	try {
+		gmsStatus = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(currentActivity)
+	} catch (error) {
+		notifyFailure(options, 1005)
+		return
+	}
+	if (gmsStatus == 2) {
+		notifyFailure(options, 1006)
+		return
+	}
+	if (gmsStatus != 0) {
+		notifyFailure(options, 1005)
+		return
+	}
+
+	inProgress = true
+	try {
+		const optionBuilder = new GetGoogleIdOption.Builder()
+		optionBuilder.setServerClientId(serverClientId)
+		optionBuilder.setFilterByAuthorizedAccounts(false)
+		optionBuilder.setAutoSelectEnabled(false)
+		const googleIdOption = optionBuilder.build()
+
+		const requestBuilder = new GetCredentialRequest.Builder()
+		requestBuilder.addCredentialOption(googleIdOption)
+		const request = requestBuilder.build()
+
+		const credentialManager = CredentialManager.create(currentActivity)
+		const callback = new GoogleAuthCallback(options)
+		credentialManager.getCredentialAsync(
+			currentActivity,
+			request,
+			null,
+			ContextCompat.getMainExecutor(currentActivity),
+			callback
+		)
+	} catch (error) {
+		inProgress = false
+		notifyFailure(options, 1099)
+	}
+}

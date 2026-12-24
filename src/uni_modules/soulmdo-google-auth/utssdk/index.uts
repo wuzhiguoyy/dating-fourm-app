@@ -1,0 +1,17 @@
+import {
+	SignInWithGoogleOptions,
+	SignInWithGoogleFail
+} from './interface.uts'
+
+/**
+ * 非 Android 端的诚实降级：只通过 fail + complete 回调报告不支持，不模拟登录成功。
+ * Android App 使用 utssdk/app-android/index.uts 的原生实现。
+ */
+export function signInWithGoogle(options: SignInWithGoogleOptions): void {
+	const error: SignInWithGoogleFail = {
+		errCode: 1002,
+		errMsg: 'Google 原生登录仅支持 Android App，当前平台不支持'
+	}
+	options.fail?.(error)
+	options.complete?.()
+}

@@ -1,0 +1,110 @@
+{
+  "pages": [
+    {
+      "path": "pages/launch/launch",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "soulmdo · 同频社交与交友聊天" }
+    },
+    {
+      "path": "pages/welcome/welcome",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "soulmdo · 同频社交与交友聊天" }
+    },
+    {
+      "path": "pages/login/login",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "登录 · soulmdo 同频社交" }
+    },
+    {
+      "path": "pages/register/register",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "注册 · soulmdo" }
+    },
+    {
+      "path": "pages/onboarding/onboarding",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "完善资料 · soulmdo" }
+    },
+    {
+      "path": "pages/discover/discover",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发现同频的人 · soulmdo", "enablePullDownRefresh": true }
+    },
+    {
+      "path": "pages/discover-results/discover-results",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "同频推荐 · soulmdo" }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "个人主页 · soulmdo" }
+    },
+    {
+      "path": "pages/chat/chat",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "私信聊天 · soulmdo" }
+    },
+    {
+      "path": "pages/call/call",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "语音通话 · soulmdo" }
+    },
+    {
+      "path": "pages/moments/moments",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "动态广场 · soulmdo", "enablePullDownRefresh": true }
+    },
+    {
+      "path": "pages/moment-detail/moment-detail",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "动态详情 · soulmdo" }
+    },
+    {
+      "path": "pages/publish/publish",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发布动态 · soulmdo" }
+    },
+    {
+      "path": "pages/publish-type/publish-type",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "发布 · soulmdo" }
+    },
+    {
+      "path": "pages/notifications/notifications",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "通知中心 · soulmdo" }
+    },
+    {
+      "path": "pages/account-security/account-security",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "账号安全 · soulmdo" }
+    },
+    {
+      "path": "pages/blocklist/blocklist",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "黑名单 · soulmdo" }
+    },
+    {
+      "path": "pages/report/report",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "举报 · soulmdo" }
+    },
+    {
+      "path": "pages/messages/messages",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "消息 · soulmdo" }
+    },
+    {
+      "path": "pages/me/me",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "我的主页 · soulmdo", "enablePullDownRefresh": true }
+    }
+  ],
+  "tabBar": {
+    "color": "#6e8079",
+    "selectedColor": "#173d35",
+    "backgroundColor": "#fffdf7",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/discover/discover", "text": "发现" },
+      { "pagePath": "pages/moments/moments", "text": "动态" },
+      { "pagePath": "pages/messages/messages", "text": "消息" },
+      { "pagePath": "pages/me/me", "text": "我" }
+    ],
+    "midButton": {
+      "width": "64px",
+      "height": "64px",
+      "text": "发布",
+      "iconPath": "static/tab-publish.png",
+      "iconWidth": "48px"
+    }
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "soulmdo · 同频社交与交友聊天",
+    "navigationBarBackgroundColor": "#f5f0e6",
+    "backgroundColor": "#f5f0e6",
+    "navigationStyle": "custom"
+  }
+}
