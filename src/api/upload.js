@@ -13,12 +13,12 @@ function pythonAccessToken() {
   if (UPLOAD_API_TOKEN) return Promise.resolve(UPLOAD_API_TOKEN);
   if (!pythonTokenPromise) {
     pythonTokenPromise = api.media.getPythonUploadToken()
-      .then(result => {
-        const token = typeof result === 'string' ? result : result?.token;
-        if (!token) throw new Error('上传服务暂时不可用，请稍后再试');
-        return token;
-      })
-      .catch(error => { pythonTokenPromise = null; throw error; });
+      .then(result => (typeof result === 'string' ? result : result?.token) || '')
+      .catch(error => {
+        pythonTokenPromise = null;
+        if (error?.code === 'PYTHON_UPLOAD_UNAVAILABLE') return '';
+        throw error;
+      });
   }
   return pythonTokenPromise;
 }
