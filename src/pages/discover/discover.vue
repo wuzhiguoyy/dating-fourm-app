@@ -25,7 +25,7 @@
           </view>
           <view class="hall-count-copy">
             <text class="small">{{ $t('已经注册') }}</text>
-            <text class="num">{{ $t('{count} 人').replace('{count}', registeredCount) }}</text>
+            <text class="num">{{ $t('{count} 人', { count: registeredCount }) }}</text>
           </view>
           <text class="hall-count-arrow">›</text>
         </view>

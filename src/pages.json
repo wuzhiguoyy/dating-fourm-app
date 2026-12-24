@@ -96,7 +96,7 @@
       "width": "64px",
       "height": "64px",
       "text": "发布",
-      "iconPath": "static/tab-publish.png",
+      "iconPath": "/static/tab-publish.png",
       "iconWidth": "48px"
     }
   },

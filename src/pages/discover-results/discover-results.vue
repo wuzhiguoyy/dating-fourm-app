@@ -20,7 +20,7 @@
       <view v-if="error" class="form-error">{{ error }} <text class="link" @tap="search">重试</text></view>
       <view v-if="loading" class="loading">{{ $t('正在寻找同频的人…') }}</view>
       <template v-else-if="items.length">
-        <view class="small muted" style="margin:0 0 8rpx">{{ $t('找到了 {total} 位').replace('{total}', total) }}</view>
+        <view class="small muted" style="margin:0 0 8rpx">{{ $t('找到了 {total} 位', { total: total }) }}</view>
         <view v-for="user in items" :key="user.userId" class="person-card" @tap="openProfile(user.userId)">
           <image v-if="user.avatarUrl" class="person-photo" :src="user.avatarUrl" mode="aspectFill" />
           <view v-else class="person-photo avatar-text">{{ firstChar(user.nickname) }}</view>
