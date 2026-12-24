@@ -7,6 +7,21 @@ const SINGLE_VIDEO_MAX = 30 * 1024 * 1024;
 const VIDEO_MAX = 50 * 1024 * 1024;
 const MULTIPART_CONCURRENCY = 3;
 const LONG_UPLOAD_TIMEOUT = 30 * 60 * 1000;
+let pythonTokenPromise = null;
+
+function pythonAccessToken() {
+  if (UPLOAD_API_TOKEN) return Promise.resolve(UPLOAD_API_TOKEN);
+  if (!pythonTokenPromise) {
+    pythonTokenPromise = api.media.getPythonUploadToken()
+      .then(result => {
+        const token = typeof result === 'string' ? result : result?.token;
+        if (!token) throw new Error('上传服务暂时不可用，请稍后再试');
+        return token;
+      })
+      .catch(error => { pythonTokenPromise = null; throw error; });
+  }
+  return pythonTokenPromise;
+}
 
 function pythonTargetPath(purpose, extension) {
   const rawUser = store.user?.userId == null ? '0' : String(store.user.userId);
@@ -21,14 +36,15 @@ function pythonTargetPath(purpose, extension) {
   return 'media/' + String(purpose).toLowerCase() + '/' + user + '/' + suffix + '.' + extension;
 }
 
-function pythonRequest(path, options = {}) {
+async function pythonRequest(path, options = {}) {
+  const token = await pythonAccessToken();
   const {
     method = 'GET', body, headers = {}, timeout = 30000,
     fallback = '上传服务暂时不可用，请稍后再试'
   } = options;
   return new Promise((resolve, reject) => {
     const requestHeaders = { Accept: 'application/json', ...headers };
-    if (UPLOAD_API_TOKEN) requestHeaders.Authorization = 'Bearer ' + UPLOAD_API_TOKEN;
+    if (token) requestHeaders.Authorization = 'Bearer ' + token;
     let data;
     if (body !== undefined) {
       requestHeaders['Content-Type'] = 'application/json';
@@ -52,10 +68,11 @@ function pythonRequest(path, options = {}) {
   });
 }
 
-function pythonPutPart(uploadId, partNumber, buffer) {
+async function pythonPutPart(uploadId, partNumber, buffer) {
+  const token = await pythonAccessToken();
   return new Promise((resolve, reject) => {
     const headers = { Accept: 'application/json', 'Content-Type': 'application/octet-stream' };
-    if (UPLOAD_API_TOKEN) headers.Authorization = 'Bearer ' + UPLOAD_API_TOKEN;
+    if (token) headers.Authorization = 'Bearer ' + token;
     uni.request({
       url: UPLOAD_API_BASE + '/api/v1/uploads/' + encodeURIComponent(uploadId) + '/parts/' + partNumber,
       method: 'PUT', data: buffer, header: headers, timeout: LONG_UPLOAD_TIMEOUT,

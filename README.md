@@ -119,7 +119,7 @@ npm run build:mp-weixin
 | `WS_PROXY_TARGET` | H5 dev WebSocket proxy, default `ws://127.0.0.1:8384` |
 | `MINIO_ENDPOINT` | allowed MinIO host for the local H5 upload proxy |
 | `VITE_UPLOAD_API_BASE` | optional override; H5 / App now use the Python upload service at `https://oss.soulmdo.com` by default |
-| `VITE_UPLOAD_API_TOKEN` | optional bearer token for the Python upload service; must match the server's `UPLOAD_API_TOKEN` when set (bundled into the client, suitable only for the current switch window) |
+| `VITE_UPLOAD_API_TOKEN` | optional override; by default the client fetches the token at runtime from authenticated Java `GET /api/v1/media/python-upload-token` at build time no token is needed |
 | `UPLOAD_API_PROXY_TARGET` | local Vite `/upload-api` proxy target, default `http://127.0.0.1:8787` |
 
 Production H5 hosting needs same-origin reverse proxies for `/api`, `/upload` and `/ws`. Production keys, signing keystores, releases, build output and user data are not committed.
@@ -132,7 +132,7 @@ The client calls `POST /api/v1/uploads`, uploads parts with `PUT /api/v1/uploads
 
 For local development set `VITE_UPLOAD_API_BASE=/upload-api`; Vite forwards it to `UPLOAD_API_PROXY_TARGET` (default `http://127.0.0.1:8787`).
 
-Build with the same bearer token if the Python service has `UPLOAD_API_TOKEN` configured:
+Optional build-time token override (not required; the client defaults to fetching it from Java at runtime):
 
 ```bash
 VITE_UPLOAD_API_TOKEN='<same value as UPLOAD_API_TOKEN>' npm run build:h5
@@ -141,7 +141,7 @@ VITE_UPLOAD_API_TOKEN='<same value as UPLOAD_API_TOKEN>' npm run build:app
 
 `UPLOAD_PUBLIC_BASE_URL` on the Python service must be the browser-reachable public address, and `UPLOAD_CORS_ORIGINS` must include the H5 origin when calling the absolute `oss.soulmdo.com` URL.
 
-Production H5/App builds must set `VITE_UPLOAD_API_TOKEN` to the Python service's `UPLOAD_API_TOKEN` (otherwise uploads return 401). The token is bundled into the client artifacts.
+By default the token is fetched at runtime from authenticated Java `GET /api/v1/media/python-upload-token`; no `VITE_UPLOAD_API_TOKEN` build variable is required. The build-time variable is still supported as an override.
 
 ## Cloudflare Workers staging
 
