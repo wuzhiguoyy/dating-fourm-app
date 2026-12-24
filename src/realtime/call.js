@@ -3,6 +3,7 @@ import { store, toast } from '../store/index.js';
 import { api } from '../api/index.js';
 import { signalState, on, sendFrame, connect } from './signal.js';
 import { friendlyErrorMessage } from '../utils/errors.js';
+import { startIncomingRing, startRingback, stopCallAudio, playConnectedCue } from './audio.js';
 
 const CALL_STATES = new Set(['calling', 'ringing', 'connecting', 'active']);
 
@@ -17,6 +18,7 @@ let pendingCandidates = [];
 let remoteDescriptionSet = false;
 let ringTimer = null;
 let audioEl = null;
+let connectedCuePlayed = false;
 
 function uuid() { return 'call-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12); }
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
@@ -35,6 +37,8 @@ function clearRingTimer() { if (ringTimer) clearTimeout(ringTimer); ringTimer = 
 
 function cleanup() {
   clearRingTimer();
+  stopCallAudio();
+  connectedCuePlayed = false;
   pendingCandidates = [];
   remoteDescriptionSet = false;
   if (pc) {
@@ -121,7 +125,12 @@ function setupPeerConnection(config) {
     callState.connectionState = pc.connectionState;
     if (pc.connectionState === 'connected') {
       clearRingTimer();
+      stopCallAudio();
       callState.status = 'active';
+      if (!connectedCuePlayed) {
+        connectedCuePlayed = true;
+        playConnectedCue();
+      }
       if (!callState.startedAt) callState.startedAt = Date.now();
     } else if (pc.connectionState === 'failed' && CALL_STATES.has(callState.status)) {
       if (callState.callId) sendFrame({ type: 'CALL_HANGUP', callId: callState.callId }, true);
@@ -217,6 +226,7 @@ export async function startCall(peerId, peerName) {
     data: { displayName: store.user?.nickname || 'soulmdo.com 用户', media: 'audio' }
   });
   if (!sent) { finish(null); return false; }
+  startRingback();
   ringTimer = setTimeout(() => {
     if (callState.status === 'calling' && callState.callId) {
       sendFrame({ type: 'CALL_CANCEL', callId: callState.callId }, true);
@@ -229,6 +239,7 @@ export async function startCall(peerId, peerName) {
 export async function acceptCall() {
   if (callState.status !== 'ringing') return;
   clearRingTimer();
+  stopCallAudio();
   callState.status = 'connecting';
   try {
     await prepareMediaAndPeer();
@@ -276,6 +287,7 @@ function handleInvite(frame) {
     muted: false, remoteMuted: false, audioBlocked: false, connectionState: 'new', iceServerCount: 0, startedAt: null, error: ''
   });
   try { uni.vibrateLong({}); } catch (_) {}
+  startIncomingRing();
   ringTimer = setTimeout(() => {
     if (callState.status === 'ringing' && callState.callId === frame.callId) {
       sendFrame({ type: 'CALL_REJECT', callId: frame.callId }, true);
@@ -292,6 +304,7 @@ function handleInvite(frame) {
 async function handleAccept(frame) {
   if (frame.callId !== callState.callId || callState.status !== 'calling') return;
   clearRingTimer();
+  stopCallAudio();
   callState.status = 'connecting';
   try {
     await prepareMediaAndPeer();

@@ -4,6 +4,7 @@ import { localChat } from '../store/chat.js';
 import { refreshAccess } from '../api/http.js';
 import { API_BASE } from '../api/config.js';
 import { friendlyErrorMessage } from '../utils/errors.js';
+import { playMessageReceived } from './audio.js';
 
 export const signalState = reactive({ connected: false, connecting: false, lastError: '' });
 let task = null;
@@ -224,6 +225,7 @@ function handleFrame(frame) {
       localChat.addIncoming(peerId, data.senderName || '同频的人', data.content || '',
         cid, frame.timestamp ? new Date(frame.timestamp).toISOString() : undefined, Array.isArray(data.images) ? data.images : []);
       sendFrame({ type: 'CHAT_DELIVERED', to: peerId, data: { clientMessageId: cid } }, true);
+      playMessageReceived();
       emit('chat');
       break;
     }
