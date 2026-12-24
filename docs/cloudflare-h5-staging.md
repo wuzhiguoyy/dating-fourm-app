@@ -10,10 +10,12 @@ The Worker serves the compiled H5 output from Workers Static Assets and keeps dy
 | --- | --- |
 | `/api/*` | `UPSTREAM_ORIGIN/dating-api/*` |
 | `/ws` | `UPSTREAM_ORIGIN/dating-ws` |
-| `/upload?url=...` | `UPSTREAM_ORIGIN/upload?url=...` |
+| `/upload?url=...` | `UPLOAD_ORIGIN/upload?url=...` (streamed PUT) |
 | everything else | `dist/build/h5` static assets |
 
 `UPSTREAM_ORIGIN` is an HTTPS origin configured in the Cloudflare Worker's **Variables and Secrets** settings. It is intentionally not committed to this public repository. `keep_vars` keeps that dashboard-managed variable across Wrangler deployments.
+
+`UPLOAD_ORIGIN` is the HTTPS origin that serves the streaming upload helper (`https://m.soulmdo.com` in `wrangler.jsonc` for this staging Worker). It is separate from `UPSTREAM_ORIGIN` because the API origin (`nebu.nat100.top`) does not accept PUT requests on `/upload`.
 
 ## Cloudflare build settings
 
@@ -30,8 +32,8 @@ The signaling server checks its own `Origin` allowlist during the WebSocket hand
 
 ## Before switching a real domain
 
-1. Confirm from the Cloudflare Worker that `UPSTREAM_ORIGIN` is reachable over HTTPS.
-2. Confirm the upload helper accepts `PUT /upload?url=...` at that origin, with the same path and query.
+1. Confirm the Cloudflare Worker can reach `UPSTREAM_ORIGIN` over HTTPS for `/api/*` and `/ws`.
+2. Confirm `UPLOAD_ORIGIN` is set and its upload helper accepts `PUT /upload?url=...` with the same path and query.
 3. Bind only a test hostname first and add `X-Robots-Tag: noindex` for that hostname.
 4. Test login, refresh, Google/H5 login, moments, profiles, private chat, WebSocket reconnect, image upload and video upload on a real phone, mobile data and WeChat browser.
 5. Verify WebRTC call start/answer/hangup. Media still depends on direct P2P or the Tencent Singapore TURN server; Workers do not proxy STUN/TURN.

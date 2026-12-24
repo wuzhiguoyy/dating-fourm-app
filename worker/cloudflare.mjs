@@ -41,9 +41,9 @@ export default {
       return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'PUT' } });
     }
 
-    const origin = httpsOrigin(env.UPSTREAM_ORIGIN);
+    const origin = httpsOrigin(kind === 'upload' ? env.UPLOAD_ORIGIN : env.UPSTREAM_ORIGIN);
     if (!origin) {
-      return new Response('Upstream origin is not configured', {
+      return new Response(kind === 'upload' ? 'Upload origin is not configured' : 'Upstream origin is not configured', {
         status: 500,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
@@ -69,7 +69,7 @@ export default {
         return await fetch(upstreamRequest);
       }
 
-      // Stream PUT /upload?url=... through without buffering it in the Worker.
+      // Stream PUT /upload?url=... to its dedicated upload origin without buffering it in the Worker.
       const upstreamRequest = new Request(new URL(origin + DEFAULT_PATHS.upload + incoming.search), request);
       addForwardedHeaders(upstreamRequest, request);
       return await fetch(upstreamRequest);
