@@ -78,22 +78,6 @@ function pythonPutPart(uploadId, partNumber, buffer) {
   });
 }
 
-function pythonMediaFromAsset(uploadId, purpose, mimeType, size, asset, completed) {
-  return {
-    mediaId: uploadId,
-    uploadId,
-    purpose,
-    url: asset?.url || '',
-    mimeType,
-    sizeBytes: String(size),
-    widthPx: null,
-    heightPx: null,
-    status: asset?.status || completed?.status || 'PENDING_SYNC',
-    source: asset?.source || null,
-    available: Boolean(asset?.available)
-  };
-}
-
 async function pythonUploadSession({ uploadId, purpose, mimeType, size, partSize, totalParts,
                                      uploadedParts, slice, onProgress = () => {} }) {
   const uploaded = new Set();
@@ -153,14 +137,10 @@ async function pythonUploadSession({ uploadId, purpose, mimeType, size, partSize
     method: 'POST', body: { parts }, timeout: LONG_UPLOAD_TIMEOUT,
     fallback: '完成上传没有成功，请稍后重试'
   });
-  const asset = await pythonRequest('/api/v1/uploads/assets/' + encodeURIComponent(uploadId), {
-    fallback: '读取上传结果失败，请稍后重试'
-  });
-  if (!asset?.available || !asset.url) {
-    throw new Error('上传已完成，但暂时没有可读地址，请稍后重试');
-  }
+  const media = await api.media.confirmPythonUpload({ uploadId, purpose });
+  if (!media?.mediaId) throw new Error('上传已合并，确认媒体没有成功，请稍后重试');
   onProgress(100);
-  return { completed, asset };
+  return media;
 }
 
 async function pythonUploadImage({ purpose, mimeType, buffer }) {
@@ -176,7 +156,7 @@ async function pythonUploadImage({ purpose, mimeType, buffer }) {
     },
     fallback: '图片上传初始化失败，请重试'
   });
-  const { completed, asset } = await pythonUploadSession({
+  return pythonUploadSession({
     uploadId: created.uploadId,
     purpose,
     mimeType,
@@ -186,7 +166,6 @@ async function pythonUploadImage({ purpose, mimeType, buffer }) {
     uploadedParts: [],
     slice: async (start, end) => buffer.slice(start, end)
   });
-  return pythonMediaFromAsset(created.uploadId, purpose, mimeType, buffer.byteLength, asset, completed);
 }
 
 async function pythonUploadVideo(selection, purpose, source, size, mimeType, filename, onProgress) {
@@ -209,11 +188,8 @@ async function pythonUploadVideo(selection, purpose, source, size, mimeType, fil
           uploadedParts: status.uploadedParts || []
         };
       } else if (['PENDING_SYNC', 'SYNCING', 'COMPLETED'].includes(status?.status)) {
-        const asset = await pythonRequest('/api/v1/uploads/assets/' + encodeURIComponent(savedId), {
-          fallback: '读取视频地址失败，请稍后重试'
-        });
-        if (!asset?.available || !asset.url) throw new Error('视频上传已完成，但暂时没有可读地址，请稍后重试');
-        const media = pythonMediaFromAsset(savedId, purpose, mimeType, size, asset, status);
+        const media = await api.media.confirmPythonUpload({ uploadId: savedId, purpose });
+        if (!media?.mediaId) throw new Error('视频上传已完成，但媒体确认没有成功，请稍后重试');
         media.resumeKey = resumeKey;
         onProgress(100);
         return media;
@@ -252,7 +228,7 @@ async function pythonUploadVideo(selection, purpose, source, size, mimeType, fil
     });
   }
 
-  const { completed, asset } = await pythonUploadSession({
+  const media = await pythonUploadSession({
     uploadId: session.uploadId,
     purpose,
     mimeType,
@@ -263,7 +239,6 @@ async function pythonUploadVideo(selection, purpose, source, size, mimeType, fil
     slice: start => source.slice(start, Math.min(size, start + session.partSize)),
     onProgress
   });
-  const media = pythonMediaFromAsset(session.uploadId, purpose, mimeType, size, asset, completed);
   media.resumeKey = resumeKey;
   return media;
 }

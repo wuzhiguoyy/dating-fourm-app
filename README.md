@@ -118,7 +118,7 @@ npm run build:mp-weixin
 | `API_PROXY_TARGET` | H5 dev API proxy, default `http://127.0.0.1:8383` |
 | `WS_PROXY_TARGET` | H5 dev WebSocket proxy, default `ws://127.0.0.1:8384` |
 | `MINIO_ENDPOINT` | allowed MinIO host for the local H5 upload proxy |
-| `VITE_UPLOAD_API_BASE` | optional: set explicitly to enable the Singapore Python upload service; the current default remains the legacy Java upload |
+| `VITE_UPLOAD_API_BASE` | optional override; H5 / App now use the Python upload service at `https://oss.soulmdo.com` by default |
 | `VITE_UPLOAD_API_TOKEN` | optional bearer token for the Python upload service; must match the server's `UPLOAD_API_TOKEN` when set (bundled into the client, suitable only for the current switch window) |
 | `UPLOAD_API_PROXY_TARGET` | local Vite `/upload-api` proxy target, default `http://127.0.0.1:8787` |
 
@@ -126,9 +126,9 @@ Production H5 hosting needs same-origin reverse proxies for `/api`, `/upload` an
 
 ## Python upload service switch (H5 / App)
 
-H5 and APP-PLUS currently keep the legacy Java `/api/v1/media` upload by default. Set `VITE_UPLOAD_API_BASE` explicitly to enable the Python upload path (for testing; chat image sending and publishing are still rejected by Java until it accepts Python uploadIds). The WeChat Mini Program is unchanged.
+H5 and APP-PLUS now use the Singapore Python upload service at `https://oss.soulmdo.com` by default. After upload completion the client calls Java `POST /api/v1/media/python-uploads/confirm`; Java validates ownership/purpose and bridges it to an existing numeric `media_file` ID, so moments, chat images and avatars continue using the normal numeric-media flow. The WeChat Mini Program is unchanged.
 
-When enabled, the client calls `POST /api/v1/uploads`, uploads parts with `PUT /api/v1/uploads/{uploadId}/parts/{n}` (3 concurrent workers, resumable via the saved `uploadId` for video), calls `POST .../complete`, then reads the current URL from `GET /api/v1/uploads/assets/{uploadId}`. The returned media object still exposes `mediaId`, `url`, `mimeType`, `sizeBytes`, `widthPx`, `heightPx`, `status`; `mediaId` is the Python 32-character uploadId.
+The client calls `POST /api/v1/uploads`, uploads parts with `PUT /api/v1/uploads/{uploadId}/parts/{n}` (3 concurrent workers, resumable via the saved `uploadId` for video), calls `POST .../complete`, then calls Java `POST /api/v1/media/python-uploads/confirm` to get the normal numeric `mediaId` and URL. Java's `MediaUrlResolver` resolves `python_upload_id` rows through Python's status-aware asset URL (PENDING_SYNC temporary URL / COMPLETED MinIO URL); legacy rows still use MinIO presigning. Moment deletion remains Java soft-delete only (moment status DELETED; underlying Python/MinIO files are not physically removed).
 
 For local development set `VITE_UPLOAD_API_BASE=/upload-api`; Vite forwards it to `UPLOAD_API_PROXY_TARGET` (default `http://127.0.0.1:8787`).
 
@@ -141,7 +141,7 @@ VITE_UPLOAD_API_TOKEN='<same value as UPLOAD_API_TOKEN>' npm run build:app
 
 `UPLOAD_PUBLIC_BASE_URL` on the Python service must be the browser-reachable public address, and `UPLOAD_CORS_ORIGINS` must include the H5 origin when calling the absolute `oss.soulmdo.com` URL.
 
-Current integration limit: Java's existing media APIs still validate the numeric `media_file.id`; the Python uploadId is not mapped into Java yet, so moment publishing, chat image sending and onboarding profile submission will be rejected until the backend integration step is done. Upload progress/preview/resume can be tested now. Also the client-side bearer token is bundled in the H5/App artifacts and is only a short-term switch measure.
+Production H5/App builds must set `VITE_UPLOAD_API_TOKEN` to the Python service's `UPLOAD_API_TOKEN` (otherwise uploads return 401). The token is bundled into the client artifacts.
 
 ## Cloudflare Workers staging
 

@@ -9,9 +9,15 @@ if (!base) base = 'https://m.soulmdo.com';
 
 export const API_BASE = base.replace(/\/+$/, '');
 
-// 可选：设置 VITE_UPLOAD_API_BASE 后走 Singapore Python 上传服务。
-// 未设置时走原 Java /api/v1/media 老链路，直到 Java 接入 Python uploadId。
+// H5 / App 默认走 Singapore Python 上传服务；可用 VITE_UPLOAD_API_BASE 覆盖。
+// 上传完成后经 Java /api/v1/media/python-uploads/confirm 桥接成数字 mediaId。
 let uploadBase = import.meta.env?.VITE_UPLOAD_API_BASE || '';
+// #ifdef H5
+if (!uploadBase) uploadBase = 'https://oss.soulmdo.com';
+// #endif
+// #ifdef APP-PLUS
+if (!uploadBase) uploadBase = 'https://oss.soulmdo.com';
+// #endif
 export const UPLOAD_API_BASE = uploadBase.replace(/\/+$/, '');
 export const UPLOAD_API_TOKEN = import.meta.env?.VITE_UPLOAD_API_TOKEN || '';
 
