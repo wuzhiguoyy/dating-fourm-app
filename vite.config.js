@@ -116,6 +116,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const apiTarget = process.env.API_PROXY_TARGET || env.API_PROXY_TARGET || 'http://127.0.0.1:8383';
   const wsTarget = process.env.WS_PROXY_TARGET || env.WS_PROXY_TARGET || 'ws://127.0.0.1:8384';
+  const uploadApiTarget = process.env.UPLOAD_API_PROXY_TARGET || env.UPLOAD_API_PROXY_TARGET || 'http://127.0.0.1:8787';
   const minioEndpoint = process.env.MINIO_ENDPOINT || env.MINIO_ENDPOINT || 'http://192.168.0.101:9000';
   return {
     plugins: [uni(), uploadProxyPlugin(minioEndpoint), seoPublicPlugin()],
@@ -123,6 +124,11 @@ export default defineConfig(({ mode }) => {
       port: 5175,
       proxy: {
         '/api': { target: apiTarget, changeOrigin: true },
+        '/upload-api': {
+          target: uploadApiTarget,
+          changeOrigin: true,
+          rewrite: path => path.replace(/^\/upload-api/, '')
+        },
         '/ws': { target: wsTarget, ws: true, changeOrigin: true }
       }
     }

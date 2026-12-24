@@ -118,8 +118,30 @@ npm run build:mp-weixin
 | `API_PROXY_TARGET` | H5 dev API proxy, default `http://127.0.0.1:8383` |
 | `WS_PROXY_TARGET` | H5 dev WebSocket proxy, default `ws://127.0.0.1:8384` |
 | `MINIO_ENDPOINT` | allowed MinIO host for the local H5 upload proxy |
+| `VITE_UPLOAD_API_BASE` | optional override; H5 / App default to the Singapore Python upload service at `https://oss.soulmdo.com` |
+| `VITE_UPLOAD_API_TOKEN` | optional bearer token for the Python upload service; must match the server's `UPLOAD_API_TOKEN` when set (bundled into the client, suitable only for the current switch window) |
+| `UPLOAD_API_PROXY_TARGET` | local Vite `/upload-api` proxy target, default `http://127.0.0.1:8787` |
 
 Production H5 hosting needs same-origin reverse proxies for `/api`, `/upload` and `/ws`. Production keys, signing keystores, releases, build output and user data are not committed.
+
+## Python upload service switch (H5 / App)
+
+H5 and APP-PLUS now default `uploadImage/uploadVideo` to the Python upload service at `https://oss.soulmdo.com`; the WeChat Mini Program keeps the old Java/MinIO path unless `VITE_UPLOAD_API_BASE` is set. Use `VITE_UPLOAD_API_BASE` to override the URL.
+
+When enabled, the client calls `POST /api/v1/uploads`, uploads parts with `PUT /api/v1/uploads/{uploadId}/parts/{n}` (3 concurrent workers, resumable via the saved `uploadId` for video), calls `POST .../complete`, then reads the current URL from `GET /api/v1/upload-assets/{uploadId}`. The returned media object still exposes `mediaId`, `url`, `mimeType`, `sizeBytes`, `widthPx`, `heightPx`, `status`; `mediaId` is the Python 32-character uploadId.
+
+For local development set `VITE_UPLOAD_API_BASE=/upload-api`; Vite forwards it to `UPLOAD_API_PROXY_TARGET` (default `http://127.0.0.1:8787`).
+
+Build with the same bearer token if the Python service has `UPLOAD_API_TOKEN` configured:
+
+```bash
+VITE_UPLOAD_API_TOKEN='<same value as UPLOAD_API_TOKEN>' npm run build:h5
+VITE_UPLOAD_API_TOKEN='<same value as UPLOAD_API_TOKEN>' npm run build:app
+```
+
+`UPLOAD_PUBLIC_BASE_URL` on the Python service must be the browser-reachable public address, and `UPLOAD_CORS_ORIGINS` must include the H5 origin when calling the absolute `oss.soulmdo.com` URL.
+
+Current integration limit: Java's existing media APIs still validate the numeric `media_file.id`; the Python uploadId is not mapped into Java yet, so moment publishing, chat image sending and onboarding profile submission will be rejected until the backend integration step is done. Upload progress/preview/resume can be tested now. Also the client-side bearer token is bundled in the H5/App artifacts and is only a short-term switch measure.
 
 ## Cloudflare Workers staging
 

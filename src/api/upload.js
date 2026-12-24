@@ -1,12 +1,272 @@
 import { api } from './index.js';
 import { friendlyErrorMessage } from '../utils/errors.js';
 import { store } from '../store/index.js';
-import { API_BASE } from './config.js';
+import { API_BASE, UPLOAD_API_BASE, UPLOAD_API_TOKEN } from './config.js';
 
 const SINGLE_VIDEO_MAX = 30 * 1024 * 1024;
 const VIDEO_MAX = 50 * 1024 * 1024;
 const MULTIPART_CONCURRENCY = 3;
 const LONG_UPLOAD_TIMEOUT = 30 * 60 * 1000;
+
+function pythonTargetPath(purpose, extension) {
+  const rawUser = store.user?.userId == null ? '0' : String(store.user.userId);
+  const user = rawUser.replace(/[^0-9A-Za-z_-]/g, '') || '0';
+  let suffix = '';
+  try {
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
+      suffix = globalThis.crypto.randomUUID().replace(/-/g, '');
+    }
+  } catch (_) {}
+  if (!suffix) suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  return 'media/' + String(purpose).toLowerCase() + '/' + user + '/' + suffix + '.' + extension;
+}
+
+function pythonRequest(path, options = {}) {
+  const {
+    method = 'GET', body, headers = {}, timeout = 30000,
+    fallback = '上传服务暂时不可用，请稍后再试'
+  } = options;
+  return new Promise((resolve, reject) => {
+    const requestHeaders = { Accept: 'application/json', ...headers };
+    if (UPLOAD_API_TOKEN) requestHeaders.Authorization = 'Bearer ' + UPLOAD_API_TOKEN;
+    let data;
+    if (body !== undefined) {
+      requestHeaders['Content-Type'] = 'application/json';
+      data = JSON.stringify(body);
+    }
+    uni.request({
+      url: UPLOAD_API_BASE + path, method, data, header: requestHeaders, timeout,
+      success: result => {
+        let payload = result.data;
+        if (typeof payload === 'string') {
+          try { payload = JSON.parse(payload); } catch (_) { payload = null; }
+        }
+        if (result.statusCode >= 200 && result.statusCode < 300) { resolve(payload); return; }
+        const error = new Error(friendlyErrorMessage(payload?.message, fallback));
+        error.code = payload?.code;
+        error.status = result.statusCode;
+        reject(error);
+      },
+      fail: error => reject(new Error(friendlyErrorMessage(error?.errMsg, '网络开小差了，请稍后再试')))
+    });
+  });
+}
+
+function pythonPutPart(uploadId, partNumber, buffer) {
+  return new Promise((resolve, reject) => {
+    const headers = { Accept: 'application/json', 'Content-Type': 'application/octet-stream' };
+    if (UPLOAD_API_TOKEN) headers.Authorization = 'Bearer ' + UPLOAD_API_TOKEN;
+    uni.request({
+      url: UPLOAD_API_BASE + '/api/v1/uploads/' + encodeURIComponent(uploadId) + '/parts/' + partNumber,
+      method: 'PUT', data: buffer, header: headers, timeout: LONG_UPLOAD_TIMEOUT,
+      success: result => {
+        let payload = result.data;
+        if (typeof payload === 'string') {
+          try { payload = JSON.parse(payload); } catch (_) { payload = null; }
+        }
+        if (result.statusCode >= 200 && result.statusCode < 300 && payload?.etag) {
+          resolve(payload);
+          return;
+        }
+        const error = new Error(friendlyErrorMessage(payload?.message, '上传没有成功，请重试'));
+        error.code = payload?.code;
+        error.status = result.statusCode;
+        reject(error);
+      },
+      fail: error => reject(new Error(friendlyErrorMessage(error?.errMsg, '网络开小差了，请稍后再试')))
+    });
+  });
+}
+
+function pythonMediaFromAsset(uploadId, purpose, mimeType, size, asset, completed) {
+  return {
+    mediaId: uploadId,
+    uploadId,
+    purpose,
+    url: asset?.url || '',
+    mimeType,
+    sizeBytes: String(size),
+    widthPx: null,
+    heightPx: null,
+    status: asset?.status || completed?.status || 'PENDING_SYNC',
+    source: asset?.source || null,
+    available: Boolean(asset?.available)
+  };
+}
+
+async function pythonUploadSession({ uploadId, purpose, mimeType, size, partSize, totalParts,
+                                     uploadedParts, slice, onProgress = () => {} }) {
+  const uploaded = new Set();
+  const etags = new Map();
+  for (const item of uploadedParts || []) {
+    const number = Number(item?.partNumber);
+    if (number >= 1 && number <= totalParts && item?.etag) {
+      uploaded.add(number);
+      etags.set(number, item.etag);
+    }
+  }
+  let doneBytes = 0;
+  for (const number of uploaded) doneBytes += partBytes(partSize, size, number);
+  onProgress(Math.min(99, Math.round(doneBytes / size * 100)));
+
+  const missing = [];
+  for (let number = 1; number <= totalParts; number += 1) {
+    if (!uploaded.has(number)) missing.push(number);
+  }
+  if (missing.length) {
+    let next = 0;
+    let failure = null;
+    async function worker() {
+      while (!failure) {
+        const index = next++;
+        if (index >= missing.length) return;
+        const number = missing[index];
+        const start = (number - 1) * partSize;
+        const end = Math.min(size, start + partSize);
+        try {
+          const buffer = await slice(start, end);
+          const result = await pythonPutPart(uploadId, number, buffer);
+          if (Number(result.partNumber) !== number || !result.etag) {
+            throw new Error('上传没有成功，请重试');
+          }
+          uploaded.add(number);
+          etags.set(number, result.etag);
+          doneBytes += buffer.byteLength;
+          onProgress(Math.min(99, Math.round(doneBytes / size * 100)));
+        } catch (error) {
+          failure = error;
+          return;
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(MULTIPART_CONCURRENCY, missing.length) }, worker));
+    if (failure) throw failure;
+  }
+
+  const parts = [];
+  for (let number = 1; number <= totalParts; number += 1) {
+    const etag = etags.get(number);
+    if (!etag) throw new Error('上传缺少分片，请重试');
+    parts.push({ partNumber: number, etag });
+  }
+  const completed = await pythonRequest('/api/v1/uploads/' + encodeURIComponent(uploadId) + '/complete', {
+    method: 'POST', body: { parts }, timeout: LONG_UPLOAD_TIMEOUT,
+    fallback: '完成上传没有成功，请稍后重试'
+  });
+  const asset = await pythonRequest('/api/v1/upload-assets/' + encodeURIComponent(uploadId), {
+    fallback: '读取上传结果失败，请稍后重试'
+  });
+  if (!asset?.available || !asset.url) {
+    throw new Error('上传已完成，但暂时没有可读地址，请稍后重试');
+  }
+  onProgress(100);
+  return { completed, asset };
+}
+
+async function pythonUploadImage({ purpose, mimeType, buffer }) {
+  const extension = mimeType === 'image/png' ? 'png' : (mimeType === 'image/webp' ? 'webp' : 'jpg');
+  const targetPath = pythonTargetPath(purpose, extension);
+  const created = await pythonRequest('/api/v1/uploads', {
+    method: 'POST',
+    body: {
+      targetPath,
+      sizeBytes: buffer.byteLength,
+      contentType: mimeType,
+      overwrite: false
+    },
+    fallback: '图片上传初始化失败，请重试'
+  });
+  const { completed, asset } = await pythonUploadSession({
+    uploadId: created.uploadId,
+    purpose,
+    mimeType,
+    size: buffer.byteLength,
+    partSize: Number(created.partSizeBytes),
+    totalParts: Number(created.totalParts),
+    uploadedParts: [],
+    slice: async (start, end) => buffer.slice(start, end)
+  });
+  return pythonMediaFromAsset(created.uploadId, purpose, mimeType, buffer.byteLength, asset, completed);
+}
+
+async function pythonUploadVideo(selection, purpose, source, size, mimeType, filename, onProgress) {
+  const resumeKey = videoResumeKey({ ...selection, size });
+  let saved = null;
+  try { saved = uni.getStorageSync(resumeKey); } catch (_) { saved = null; }
+
+  let session = null;
+  const savedId = typeof saved?.uploadId === 'string' ? saved.uploadId : '';
+  if (savedId) {
+    try {
+      const status = await pythonRequest('/api/v1/uploads/' + encodeURIComponent(savedId), {
+        fallback: '读取上传进度失败，请稍后重试'
+      });
+      if (status?.status === 'UPLOADING') {
+        session = {
+          uploadId: status.uploadId,
+          partSize: Number(status.partSizeBytes),
+          totalParts: Number(status.totalParts),
+          uploadedParts: status.uploadedParts || []
+        };
+      } else if (['PENDING_SYNC', 'SYNCING', 'COMPLETED'].includes(status?.status)) {
+        const asset = await pythonRequest('/api/v1/upload-assets/' + encodeURIComponent(savedId), {
+          fallback: '读取视频地址失败，请稍后重试'
+        });
+        if (!asset?.available || !asset.url) throw new Error('视频上传已完成，但暂时没有可读地址，请稍后重试');
+        const media = pythonMediaFromAsset(savedId, purpose, mimeType, size, asset, status);
+        media.resumeKey = resumeKey;
+        onProgress(100);
+        return media;
+      } else if (status?.status === 'COMPLETING') {
+        throw new Error('视频正在合并，请稍后重试');
+      } else {
+        clearVideoUploadResume(resumeKey);
+      }
+    } catch (error) {
+      if (error.status === 404 || error.status === 400 || error.status === 410
+          || error.code === 'UPLOAD_NOT_FOUND' || error.code === 'UPLOAD_CANCELLED'
+          || error.code === 'UPLOAD_EXPIRED') {
+        clearVideoUploadResume(resumeKey);
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  if (!session) {
+    const extension = videoExtension(mimeType);
+    const targetPath = pythonTargetPath(purpose, extension);
+    const created = await pythonRequest('/api/v1/uploads', {
+      method: 'POST',
+      body: { targetPath, sizeBytes: size, contentType: mimeType, overwrite: false },
+      fallback: '视频上传初始化失败，请重试'
+    });
+    session = {
+      uploadId: created.uploadId,
+      partSize: Number(created.partSizeBytes),
+      totalParts: Number(created.totalParts),
+      uploadedParts: []
+    };
+    uni.setStorageSync(resumeKey, {
+      mediaId: created.uploadId, uploadId: created.uploadId, createdAt: Date.now()
+    });
+  }
+
+  const { completed, asset } = await pythonUploadSession({
+    uploadId: session.uploadId,
+    purpose,
+    mimeType,
+    size,
+    partSize: session.partSize,
+    totalParts: session.totalParts,
+    uploadedParts: session.uploadedParts,
+    slice: start => source.slice(start, Math.min(size, start + session.partSize)),
+    onProgress
+  });
+  const media = pythonMediaFromAsset(session.uploadId, purpose, mimeType, size, asset, completed);
+  media.resumeKey = resumeKey;
+  return media;
+}
 
 function imageMime(selection) {
   const explicit = selection.type || selection.mimeType;
@@ -101,6 +361,9 @@ export async function uploadImage(selection, purpose = 'CHAT_IMAGE') {
   if (!buffer || !buffer.byteLength) throw new Error('图片读取失败，请重新选择');
   const extension = mimeType === 'image/png' ? 'png' : (mimeType === 'image/webp' ? 'webp' : 'jpg');
   const filename = selection.name || ('photo-' + Date.now() + '.' + extension);
+  if (UPLOAD_API_BASE) {
+    return pythonUploadImage({ purpose, mimeType, buffer });
+  }
   const ticket = await api.media.createUploadTicket({
     purpose, filename, mimeType, sizeBytes: String(buffer.byteLength)
   });
@@ -198,6 +461,10 @@ export async function uploadVideo(selection, purpose = 'MOMENT_VIDEO', onProgres
   if (!size) throw new Error('视频读取失败，请重新选择');
   if (size > VIDEO_MAX) throw new Error('视频不能超过 50MB');
   onProgress(0);
+
+  if (UPLOAD_API_BASE) {
+    return pythonUploadVideo(selection, purpose, source, size, mimeType, filename, onProgress);
+  }
 
   if (size <= SINGLE_VIDEO_MAX) {
     const ticket = await api.media.createUploadTicket({ purpose, filename, mimeType, sizeBytes: String(size) });
