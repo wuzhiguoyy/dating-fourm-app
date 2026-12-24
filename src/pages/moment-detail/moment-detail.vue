@@ -3,7 +3,8 @@
     <view class="topbar">
       <button class="back-btn" @tap="back">‹</button>
       <text class="top-title">动态详情</text>
-      <text class="link" @tap="goReport">举报</text>
+      <text v-if="isMine" class="link" @tap="deleteMoment">{{ deleting ? '删除中…' : '删除' }}</text>
+      <text v-else class="link" @tap="goReport">举报</text>
     </view>
     <view class="page">
       <view v-if="error" class="form-error">{{ error }} <text class="link" @tap="load">重试</text></view>
@@ -67,8 +68,12 @@ import { timeAgo } from '../../utils/format.js';
 import { probeVideoAspect } from '../../utils/video.js';
 
 export default {
-  data() { return { id: '', moment: null, comments: [], loading: true, error: '', commentText: '', sendingComment: false, videoRatio: 0 }; },
+  data() { return { id: '', moment: null, comments: [], loading: true, error: '', commentText: '', sendingComment: false, videoRatio: 0, deleting: false }; },
   computed: {
+    isMine() {
+      return Boolean(this.moment?.author?.userId && store.user?.userId
+        && String(this.moment.author.userId) === String(store.user.userId));
+    },
     videoWrapStyle() {
       const video = this.moment?.video || {};
       const known = this.videoRatio || (Number(video.widthPx) > 0 && Number(video.heightPx) > 0 ? Number(video.widthPx) / Number(video.heightPx) : 0) || 16 / 9;
@@ -91,6 +96,26 @@ export default {
       probeVideoAspect(url).then(ratio => { if (ratio > 0) this.videoRatio = ratio; });
     },
     goReport() { uni.navigateTo({ url: '/pages/report/report?type=MOMENT&id=' + encodeURIComponent(this.id) }); },
+    async deleteMoment() {
+      if (!this.moment || this.deleting) return;
+      const confirmed = await new Promise(resolve => uni.showModal({
+        title: '删除动态', content: '删除后无法恢复，确定删除吗？', confirmText: '删除', confirmColor: '#d45742',
+        success: result => resolve(Boolean(result.confirm)), fail: () => resolve(false)
+      }));
+      if (!confirmed) return;
+      this.deleting = true;
+      try {
+        await api.moments.deleteMoment(this.id);
+        uni.showToast({ title: '动态已删除', icon: 'success' });
+        setTimeout(() => {
+          if (getCurrentPages().length > 1) uni.navigateBack();
+          else uni.reLaunch({ url: '/pages/moments/moments' });
+        }, 350);
+      } catch (e) {
+        uni.showToast({ title: friendlyErrorMessage(e, '删除没有成功，请稍后再试'), icon: 'none' });
+        this.deleting = false;
+      }
+    },
     async load() {
       if (!this.id) { this.loading = false; this.error = '没有找到这条动态'; return; }
       this.loading = true; this.error = '';

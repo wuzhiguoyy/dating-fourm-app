@@ -44,6 +44,7 @@
             <view class="react" :class="{ liked: item.likedByMe }" @tap.stop="toggleLike(item)">♡ {{ item.likeCount || 0 }}</view>
             <view class="react">{{ $t('评论') }} {{ item.commentCount || 0 }}</view>
             <view class="react">{{ $t('浏览') }} {{ item.viewCount || 0 }}</view>
+            <view v-if="isMine(item)" class="react" style="color:#d45742" @tap.stop="removeMoment(item)">{{ deletingMomentId === item.momentId ? '删除中…' : '删除' }}</view>
           </view>
         </view>
         <view class="center">
@@ -71,7 +72,7 @@ export default {
   data() {
     return {
       tabs: [{ value: 'RECOMMENDED', label: '推荐' }, { value: 'LATEST', label: '最新' }, { value: 'CITY', label: '同城' }],
-      feedTab: 'LATEST', keyword: '', items: [], pageNo: 1, hasMore: false, loading: true, loadingMore: false, error: '', videoRatios: {}
+      feedTab: 'LATEST', keyword: '', items: [], pageNo: 1, hasMore: false, loading: true, loadingMore: false, error: '', videoRatios: {}, deletingMomentId: ''
     };
   },
   computed: { unread() { return Number(store.unread || 0); } },
@@ -84,6 +85,7 @@ export default {
   methods: {
     timeAgo,
     firstChar(name) { return String(name || '人').slice(0, 1); },
+    isMine(item) { return Boolean(item?.author?.userId && store.user?.userId && String(item.author.userId) === String(store.user.userId)); },
     videoKey(item) { return String(item.video?.mediaId || item.momentId || ''); },
     videoRatioOf(item) {
       const known = this.videoRatios[this.videoKey(item)];
@@ -153,6 +155,22 @@ export default {
         item.likedByMe = res?.liked ?? !item.likedByMe;
         item.likeCount = res?.likeCount ?? item.likeCount;
       } catch (e) { uni.showToast({ title: friendlyErrorMessage(e, '操作没有成功，请稍后再试'), icon: 'none' }); }
+    },
+    async removeMoment(item) {
+      if (!item || this.deletingMomentId) return;
+      const confirmed = await new Promise(resolve => uni.showModal({
+        title: '删除动态', content: '删除后无法恢复，确定删除吗？', confirmText: '删除', confirmColor: '#d45742',
+        success: result => resolve(Boolean(result.confirm)), fail: () => resolve(false)
+      }));
+      if (!confirmed) return;
+      this.deletingMomentId = item.momentId;
+      try {
+        await api.moments.deleteMoment(item.momentId);
+        this.items = this.items.filter(row => row.momentId !== item.momentId);
+        uni.showToast({ title: '动态已删除', icon: 'success' });
+      } catch (e) {
+        uni.showToast({ title: friendlyErrorMessage(e, '删除没有成功，请稍后再试'), icon: 'none' });
+      } finally { this.deletingMomentId = ''; }
     }
   }
 };
