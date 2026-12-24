@@ -118,7 +118,7 @@ npm run build:mp-weixin
 | `API_PROXY_TARGET` | H5 dev API proxy, default `http://127.0.0.1:8383` |
 | `WS_PROXY_TARGET` | H5 dev WebSocket proxy, default `ws://127.0.0.1:8384` |
 | `MINIO_ENDPOINT` | allowed MinIO host for the local H5 upload proxy |
-| `VITE_UPLOAD_API_BASE` | optional override; H5 / App default to the Singapore Python upload service at `https://oss.soulmdo.com` |
+| `VITE_UPLOAD_API_BASE` | optional: set explicitly to enable the Singapore Python upload service; the current default remains the legacy Java upload |
 | `VITE_UPLOAD_API_TOKEN` | optional bearer token for the Python upload service; must match the server's `UPLOAD_API_TOKEN` when set (bundled into the client, suitable only for the current switch window) |
 | `UPLOAD_API_PROXY_TARGET` | local Vite `/upload-api` proxy target, default `http://127.0.0.1:8787` |
 
@@ -126,9 +126,9 @@ Production H5 hosting needs same-origin reverse proxies for `/api`, `/upload` an
 
 ## Python upload service switch (H5 / App)
 
-H5 and APP-PLUS now default `uploadImage/uploadVideo` to the Python upload service at `https://oss.soulmdo.com`; the WeChat Mini Program keeps the old Java/MinIO path unless `VITE_UPLOAD_API_BASE` is set. Use `VITE_UPLOAD_API_BASE` to override the URL.
+H5 and APP-PLUS currently keep the legacy Java `/api/v1/media` upload by default. Set `VITE_UPLOAD_API_BASE` explicitly to enable the Python upload path (for testing; chat image sending and publishing are still rejected by Java until it accepts Python uploadIds). The WeChat Mini Program is unchanged.
 
-When enabled, the client calls `POST /api/v1/uploads`, uploads parts with `PUT /api/v1/uploads/{uploadId}/parts/{n}` (3 concurrent workers, resumable via the saved `uploadId` for video), calls `POST .../complete`, then reads the current URL from `GET /api/v1/upload-assets/{uploadId}`. The returned media object still exposes `mediaId`, `url`, `mimeType`, `sizeBytes`, `widthPx`, `heightPx`, `status`; `mediaId` is the Python 32-character uploadId.
+When enabled, the client calls `POST /api/v1/uploads`, uploads parts with `PUT /api/v1/uploads/{uploadId}/parts/{n}` (3 concurrent workers, resumable via the saved `uploadId` for video), calls `POST .../complete`, then reads the current URL from `GET /api/v1/uploads/assets/{uploadId}`. The returned media object still exposes `mediaId`, `url`, `mimeType`, `sizeBytes`, `widthPx`, `heightPx`, `status`; `mediaId` is the Python 32-character uploadId.
 
 For local development set `VITE_UPLOAD_API_BASE=/upload-api`; Vite forwards it to `UPLOAD_API_PROXY_TARGET` (default `http://127.0.0.1:8787`).
 

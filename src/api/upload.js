@@ -153,7 +153,7 @@ async function pythonUploadSession({ uploadId, purpose, mimeType, size, partSize
     method: 'POST', body: { parts }, timeout: LONG_UPLOAD_TIMEOUT,
     fallback: '完成上传没有成功，请稍后重试'
   });
-  const asset = await pythonRequest('/api/v1/upload-assets/' + encodeURIComponent(uploadId), {
+  const asset = await pythonRequest('/api/v1/uploads/assets/' + encodeURIComponent(uploadId), {
     fallback: '读取上传结果失败，请稍后重试'
   });
   if (!asset?.available || !asset.url) {
@@ -209,7 +209,7 @@ async function pythonUploadVideo(selection, purpose, source, size, mimeType, fil
           uploadedParts: status.uploadedParts || []
         };
       } else if (['PENDING_SYNC', 'SYNCING', 'COMPLETED'].includes(status?.status)) {
-        const asset = await pythonRequest('/api/v1/upload-assets/' + encodeURIComponent(savedId), {
+        const asset = await pythonRequest('/api/v1/uploads/assets/' + encodeURIComponent(savedId), {
           fallback: '读取视频地址失败，请稍后重试'
         });
         if (!asset?.available || !asset.url) throw new Error('视频上传已完成，但暂时没有可读地址，请稍后重试');
