@@ -121,6 +121,14 @@ npm run build:mp-weixin
 
 Production H5 hosting needs same-origin reverse proxies for `/api`, `/upload` and `/ws`. Production keys, signing keystores, releases, build output and user data are not committed.
 
+## Cloudflare Workers staging
+
+The repository includes an optional staging Worker for testing a Cloudflare edge deployment of the H5 frontend without changing production. `worker/cloudflare.mjs` serves the compiled `dist/build/h5` output through Workers Static Assets and keeps `/api/*`, `/ws` and `/upload` same-origin by forwarding them to a configurable `UPSTREAM_ORIGIN`. Set that variable in the Cloudflare Worker's Variables and Secrets settings; it is not committed. In Cloudflare, the build command is `npm run build:h5` and the deploy command is `npx wrangler deploy`. See [Cloudflare H5 staging](docs/cloudflare-h5-staging.md) for the path table, test checklist and production-switch cautions.
+
+```powershell
+npm run test:worker
+```
+
 ## Google sign-in plugin
 
 `src/uni_modules/soulmdo-google-auth` is a UTS Android Credential Manager plugin. It returns a Google ID Token for backend verification, includes no Client Secret and does not persist credentials on the client. Native sign-in requires a custom debug base or cloud build, plus your own Android package name, signing SHA-1 and Google OAuth Web Client ID.

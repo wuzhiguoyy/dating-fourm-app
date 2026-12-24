@@ -3,6 +3,9 @@ dist/
 unpackage/
 .DS_Store
 .vite/
+.wrangler/
+.dev.vars
+.dev.vars.*
 .hbuilderx/
 .idea/
 .vscode/
