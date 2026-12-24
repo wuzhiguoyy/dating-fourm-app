@@ -217,7 +217,7 @@ export default {
 .bubble-action { color: #d45742; font-weight: 600; }
 .bubble-recall { font-size: 24rpx; color: #6e8079; }
 .bubble.out .bubble-recall { color: #547269; }
-.composer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 14rpx; padding: 14rpx 28rpx calc(16rpx + env(safe-area-inset-bottom)); background: rgba(245,240,230,.95); border-top: 1px solid rgba(23,61,53,.1); }
+.composer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; width: 100%; max-width: 1040rpx; margin: 0 auto; display: flex; align-items: center; gap: 14rpx; padding: 14rpx 28rpx calc(16rpx + env(safe-area-inset-bottom)); background: rgba(245,240,230,.95); border-top: 1px solid rgba(23,61,53,.1); }
 .composer-input { flex: 1; height: 82rpx; border-radius: 999rpx; padding: 0 30rpx; }
 .send-btn { width: 82rpx; height: 82rpx; border-radius: 50%; flex: none; background: #f0664d; color: #fffdf8; font-size: 38rpx; display: flex; align-items: center; justify-content: center; }
 .send-btn[disabled] { opacity: .45; }
