@@ -9,11 +9,12 @@ if (!base) base = 'https://m.soulmdo.com';
 
 export const API_BASE = base.replace(/\/+$/, '');
 
-// H5 / App 默认走 Singapore Python 上传服务；可用 VITE_UPLOAD_API_BASE 覆盖。
+// H5 开发模式走 Vite 的同源 /upload-api 代理到本地 Python；线上构建走 oss；
+// App 原生端走线上 oss。可用 VITE_UPLOAD_API_BASE 显式覆盖。
 // 上传完成后经 Java /api/v1/media/python-uploads/confirm 桥接成数字 mediaId。
 let uploadBase = import.meta.env?.VITE_UPLOAD_API_BASE || '';
 // #ifdef H5
-if (!uploadBase) uploadBase = 'https://oss.soulmdo.com';
+if (!uploadBase) uploadBase = import.meta.env?.DEV ? '/upload-api' : 'https://oss.soulmdo.com';
 // #endif
 // #ifdef APP-PLUS
 if (!uploadBase) uploadBase = 'https://oss.soulmdo.com';
