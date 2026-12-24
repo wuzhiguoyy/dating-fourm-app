@@ -44,8 +44,8 @@
       </view>
       <view class="field">
         <text v-if="postType === 'article'" class="field-label">文章内容</text>
-        <textarea class="input-area" :class="{ 'article-area': postType === 'article' }" v-model="content" maxlength="1000" :placeholder="contentPlaceholder" :show-confirm-bar="false"></textarea>
-        <view class="tiny muted center">{{ content.length }} / 1000</view>
+          <textarea class="input-area" :class="{ 'article-area': postType === 'article' }" v-model="content" :maxlength="contentLimit" :placeholder="contentPlaceholder" :show-confirm-bar="false"></textarea>
+          <view class="tiny muted center">{{ content.length }} / {{ contentLimit }}</view>
       </view>
 
       <view class="field">
@@ -122,7 +122,7 @@ const POST_TYPES = {
   article: {
     title: '文章发布',
     headline: '此刻，想写下什么？',
-    tip: '文章发布：填写标题和正文，正文最多 1000 字。',
+        tip: '文章发布：填写标题和正文，正文最多 5000 字。',
     placeholder: '写下你的文章内容，分享一个故事、一个想法或一段心情…'
   },
   video: {
@@ -151,6 +151,7 @@ export default {
     headline() { return this.typeMeta?.headline || ''; },
     tip() { return this.typeMeta?.tip || ''; },
     contentPlaceholder() { return this.typeMeta?.placeholder || ''; },
+    contentLimit() { return this.postType === 'article' ? 5000 : 1000; },
     canSubmit() {
       if (this.postType === 'image') return this.images.length > 0;
       if (this.postType === 'article') return Boolean(this.title.trim() && this.content.trim());
@@ -279,9 +280,10 @@ export default {
       const text = this.content.trim();
       if (type === 'image' && !this.images.length) { this.error = '请至少添加 1 张图片'; return; }
       if (type === 'article' && !this.title.trim()) { this.error = '请填写文章标题'; return; }
-      if (type === 'article' && !text) { this.error = '请填写文章内容'; return; }
-      if (type === 'video' && !this.video) { this.error = '请先选择一个视频'; return; }
-      this.saving = true; this.error = '';
+        if (type === 'article' && !text) { this.error = '请填写文章内容'; return; }
+        if (type === 'video' && !this.video) { this.error = '请先选择一个视频'; return; }
+        if (text.length > this.contentLimit) { this.error = type === 'article' ? '文章正文不能超过 5000 字' : '正文不能超过 1000 个字'; return; }
+        this.saving = true; this.error = '';
       try {
         const res = await api.moments.publishMoment({
           clientMomentId: this.clientId,

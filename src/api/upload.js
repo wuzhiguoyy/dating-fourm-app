@@ -4,7 +4,7 @@ import { store } from '../store/index.js';
 import { API_BASE, UPLOAD_API_BASE, UPLOAD_API_TOKEN } from './config.js';
 
 const SINGLE_VIDEO_MAX = 30 * 1024 * 1024;
-const VIDEO_MAX = 50 * 1024 * 1024;
+const VIDEO_MAX = 2 * 1024 * 1024 * 1024;
 const MULTIPART_CONCURRENCY = 3;
 const LONG_UPLOAD_TIMEOUT = 30 * 60 * 1000;
 let pythonTokenPromise = null;
@@ -453,7 +453,7 @@ export async function uploadVideo(selection, purpose = 'MOMENT_VIDEO', onProgres
   const source = await openVideoSource(selection);
   const size = Number(source.size || selection.size || 0);
   if (!size) throw new Error('视频读取失败，请重新选择');
-  if (size > VIDEO_MAX) throw new Error('视频不能超过 50MB');
+    if (size > VIDEO_MAX) throw new Error('视频不能超过 2GB');
   onProgress(0);
 
   if (UPLOAD_API_BASE) {
