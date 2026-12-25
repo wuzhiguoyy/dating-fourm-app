@@ -199,7 +199,7 @@ export default {
       if (!append) this.cityPageNo = 1;
       this.cityLoading = true;
       try {
-        const page = await api.dictionary.listCities(this.countryId, { stateId: this.stateId, keyword: keyword || undefined, pageNo: append ? this.cityPageNo + 1 : 1, pageSize: 50 });
+        const page = await api.dictionary.listCities(this.stateId, { keyword: keyword || undefined, pageNo: append ? this.cityPageNo + 1 : 1, pageSize: 50 });
         if (token !== this.citySearchSeq) return;
         this.cities = append ? this.cities.concat(page.items || []) : (page.items || []);
         this.cityPageNo = page.pageNo || (append ? this.cityPageNo + 1 : 1);
