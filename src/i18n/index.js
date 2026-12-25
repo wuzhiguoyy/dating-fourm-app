@@ -2,6 +2,7 @@ import { createI18n } from 'vue-i18n';
 import zhHans from '../locale/zh-Hans.json';
 import zhHant from '../locale/zh-Hant.json';
 import en from '../locale/en.json';
+import { prepareMessages } from './prepareMessages.js';
 
 export const LANGUAGE_OPTIONS = [
   { value: 'zh-Hans', label: '简体中文', formatLocale: 'zh-CN' },
@@ -32,7 +33,11 @@ export const i18n = createI18n({
   legacy: false,
   locale: initialLocale(),
   fallbackLocale: 'zh-Hans',
-  messages: { 'zh-Hans': zhHans, 'zh-Hant': zhHant, en },
+  messages: {
+    'zh-Hans': prepareMessages(zhHans),
+    'zh-Hant': prepareMessages(zhHant),
+    en: prepareMessages(en)
+  },
   globalInjection: true,
   missingWarn: false,
   fallbackWarn: false
