@@ -40,6 +40,7 @@
     "dev:app": "uni -p app",
     "build:app": "uni build -p app",
     "test:i18n": "node scripts/check-i18n-messages.mjs",
+    "test:upload": "node scripts/check-video-part-trim.mjs",
     "test:worker": "node --test worker/cloudflare.test.mjs"
   },
   "dependencies": {

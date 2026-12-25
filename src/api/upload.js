@@ -2,6 +2,7 @@ import { api } from './index.js';
 import { friendlyErrorMessage } from '../utils/errors.js';
 import { store } from '../store/index.js';
 import { API_BASE, UPLOAD_API_BASE, UPLOAD_API_TOKEN } from './config.js';
+import { trimToLength } from '../utils/bytes.js';
 
 const SINGLE_VIDEO_MAX = 30 * 1024 * 1024;
 const VIDEO_MAX = 2 * 1024 * 1024 * 1024;
@@ -128,6 +129,9 @@ async function pythonUploadSession({ uploadId, purpose, mimeType, size, partSize
         const end = Math.min(size, start + partSize);
         try {
           const buffer = await slice(start, end);
+          if (!buffer || buffer.byteLength !== end - start) {
+            throw new Error('视频读取失败，请重新选择');
+          }
           const result = await pythonPutPart(uploadId, number, buffer);
           if (Number(result.partNumber) !== number || !result.etag) {
             throw new Error('上传没有成功，请重试');
@@ -387,7 +391,7 @@ async function openVideoSource(selection) {
     }
     return {
       size: blob.size || Number(selection.size || 0),
-      slice: async (start, end) => (await blob.slice(start, end).arrayBuffer())
+      slice: async (start, end) => trimToLength(await blob.slice(start, end).arrayBuffer(), end - start)
     };
   } catch (_) { throw new Error('视频读取失败，请重新选择'); }
   // #endif
@@ -399,7 +403,7 @@ async function openVideoSource(selection) {
         slice: (start, end) => new Promise((done, fail) => {
           const reader = new plus.io.FileReader();
           reader.onloadend = event => {
-            try { done(dataUrlToBuffer(event.target.result)); }
+            try { done(trimToLength(dataUrlToBuffer(event.target.result), end - start)); }
             catch (_) { fail(new Error('视频读取失败，请重新选择')); }
           };
           reader.onerror = () => fail(new Error('视频读取失败，请重新选择'));
@@ -417,7 +421,7 @@ async function openVideoSource(selection) {
         const buffer = result.data;
         resolve({
           size: buffer.byteLength || Number(selection.size || 0),
-          slice: async (start, end) => buffer.slice(start, end)
+          slice: async (start, end) => trimToLength(buffer.slice(start, end), end - start)
         });
       },
       fail: () => reject(new Error('视频读取失败，请重新选择'))
