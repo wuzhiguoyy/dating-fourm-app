@@ -9,6 +9,9 @@ import ringback from './audio-data/ringback.js';
 import connected from './audio-data/connected.js';
 import message from './audio-data/message.js';
 
+// App-Plus 没有 DOM Audio；提示音只在 H5 启用，其它端保持安全 no-op。
+const WEB_AUDIO = typeof document !== 'undefined' && typeof Audio !== 'undefined';
+
 const FILES = {
   incoming: 'data:audio/mpeg;base64,' + incoming,
   ringback: 'data:audio/mpeg;base64,' + ringback,
@@ -43,13 +46,13 @@ function stopLoop() {
 }
 
 function markUnlocked() {
-  if (unlocked) return;
+  if (!WEB_AUDIO || unlocked) return;
   unlocked = true;
   for (const name of GESTURE_EVENTS) document.removeEventListener(name, unlockAudio, true);
 }
 
 function startLoop(key, volume) {
-  if (document.hidden) return;
+  if (!WEB_AUDIO || document.hidden) return;
   stopLoop();
   const audio = player(key, true, volume);
   try { audio.currentTime = 0; } catch (_) {}
@@ -62,7 +65,7 @@ function startLoop(key, volume) {
 }
 
 function oneShot(key, volume) {
-  if (document.hidden) return;
+  if (!WEB_AUDIO || document.hidden) return;
   const audio = player(key, false, volume);
   try { audio.pause(); audio.currentTime = 0; } catch (_) {}
   try {
@@ -103,6 +106,7 @@ function prime(key) {
 }
 
 function resumeAfterUnlock() {
+  if (!WEB_AUDIO) return;
   if (currentLoopKey && !document.hidden) {
     const audio = player(currentLoopKey, true, currentLoopVolume);
     try { audio.currentTime = 0; const result = audio.play(); if (result && result.catch) result.catch(() => {}); } catch (_) {}
@@ -113,7 +117,7 @@ function resumeAfterUnlock() {
 }
 
 function unlockAudio() {
-  if (unlocked || unlocking) return;
+  if (!WEB_AUDIO || unlocked || unlocking) return;
   unlocking = true;
   Promise.all(KEYS.map(prime)).then(results => {
     unlocking = false;
@@ -125,6 +129,7 @@ function unlockAudio() {
 }
 
 function bindUnlock() {
+  if (!WEB_AUDIO) return;
   for (const name of GESTURE_EVENTS) {
     document.addEventListener(name, unlockAudio, { capture: true, passive: true });
   }
@@ -137,6 +142,7 @@ export function stopCallAudio() { stopLoop(); }
 export function playConnectedCue() { oneShot('connected', 0.65); }
 
 export function playMessageReceived() {
+  if (!WEB_AUDIO) return;
   const state = window.__app?.call?.state?.status;
   if (state && state !== 'idle') return; // 通话进行中抑制私信提示音
   const now = Date.now();
@@ -145,7 +151,9 @@ export function playMessageReceived() {
   oneShot('message', 0.55);
 }
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { pendingOneShot = null; stopLoop(); }
-});
-bindUnlock();
+if (WEB_AUDIO) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { pendingOneShot = null; stopLoop(); }
+  });
+  bindUnlock();
+}
