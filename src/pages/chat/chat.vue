@@ -18,7 +18,7 @@
       <!-- #endif -->
     </view>
 
-    <view class="chat-body">
+    <scroll-view scroll-y class="chat-body" :scroll-into-view="scrollIntoView">
       <view v-if="historyHasMore" style="padding:6rpx 0">
         <button class="btn btn-ghost btn-sm" :disabled="historyLoading" @tap="loadOlderHistory">{{ historyLoading ? $t('加载中…') : $t('加载更早消息') }}</button>
       </view>
@@ -45,8 +45,8 @@
           </template>
         </view>
       </view>
-      <view style="height:24rpx"></view>
-    </view>
+      <view id="chat-bottom" style="height:24rpx"></view>
+    </scroll-view>
 
     <view class="composer">
       <button class="plus-btn" :disabled="uploadingImage" @tap="chooseImage">{{ uploadingImage ? '…' : '＋' }}</button>
@@ -68,7 +68,8 @@ export default {
   data() {
     return {
       id: '', peer: null, messages: [], text: '', now: Date.now(), timer: null, offChat: null,
-      connected: false, uploadingImage: false, historyCursor: '', historyHasMore: false, historyLoading: false
+      connected: false, uploadingImage: false, historyCursor: '', historyHasMore: false, historyLoading: false,
+      scrollIntoView: ''
     };
   },
   onLoad(options) {
@@ -151,7 +152,11 @@ export default {
         if (signalState.connected) signal.sendFrame({ type: 'CHAT_READ', to: this.id, data: { clientMessageIds: incoming } }, true);
         this.messages = localChat.listMessages(this.id);
       }
-      this.$nextTick(() => uni.pageScrollTo({ scrollTop: 999999, duration: 0 }));
+      this.scrollToBottom();
+    },
+    scrollToBottom() {
+      this.scrollIntoView = '';
+      this.$nextTick(() => { this.scrollIntoView = 'chat-bottom'; });
     },
     send() {
       const text = this.text.trim();
@@ -203,7 +208,7 @@ export default {
 <style>
 .chat-screen { display: flex; flex-direction: column; height: 100vh; padding-bottom: 0; }
 .chat-screen .topbar { flex: none; }
-.chat-body { flex: 1; min-height: 0; padding: 10rpx 30rpx 160rpx; overflow-y: auto; }
+.chat-body { flex: 1; min-height: 0; padding: 10rpx 30rpx 160rpx; }
 .bubble-row { display: flex; margin-bottom: 20rpx; }
 .bubble-row.out { justify-content: flex-end; }
 .bubble-row.in { justify-content: flex-start; }
