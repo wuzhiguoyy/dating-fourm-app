@@ -28,9 +28,4 @@ for (const locale of locales) {
   }
 }
 
-const zhHans = prepareMessages(JSON.parse(fs.readFileSync(new URL('../src/locale/zh-Hans.json', import.meta.url), 'utf8')));
-const en = prepareMessages(JSON.parse(fs.readFileSync(new URL('../src/locale/en.json', import.meta.url), 'utf8')));
-assert.equal(zhHans['{count} 人']({ named: name => (name === 'count' ? '1,234' : '') }), '1,234 人');
-assert.equal(en['{count} 人']({ named: name => (name === 'count' ? '1,234' : '') }), '1,234 people');
-
 console.log('I18N_MESSAGES_FUNCTIONS_TEST=PASS');

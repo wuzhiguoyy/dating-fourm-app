@@ -16,20 +16,6 @@
       <view v-if="loading && !hall" class="loading">{{ $t('正在布置今天的相遇…') }}</view>
 
       <template v-else-if="hall">
-        <view class="hall-count" @tap="goResults">
-          <view class="hall-avatar-stack">
-            <template v-for="(url, index) in avatars" :key="index">
-              <image v-if="url" :src="url" mode="aspectFill" />
-              <view v-else class="avatar-text">{{ index + 1 }}</view>
-            </template>
-          </view>
-          <view class="hall-count-copy">
-            <text class="small">{{ $t('已经注册') }}</text>
-            <text class="num">{{ $t('{count} 人', { count: registeredCount }) }}</text>
-          </view>
-          <text class="hall-count-arrow">›</text>
-        </view>
-
         <view class="section-head">
           <view>
             <view class="section-title">{{ $t('同频雷达') }}</view>
@@ -99,11 +85,6 @@ export default {
     return { hall: null, users: [], activeCategory: '', loading: true, loadingMore: false, error: '', pageNo: 1, hasMore: false };
   },
   computed: {
-    avatars() { return (this.hall?.todayPreviewAvatarUrls || []).slice(0, 3); },
-    registeredCount() {
-      const n = Number(this.hall?.registeredUserCount ?? this.hall?.todayActiveCount ?? 0);
-      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    },
     categoryOptions() {
       return [{ categoryCode: '', displayName: this.$t('全部') }, ...(this.hall?.topicCategories || [])];
     },

@@ -163,19 +163,6 @@ button::after {
 .google-g { color: #4285f4; font-family: Arial, sans-serif; font-size: 34rpx; font-weight: 800; line-height: 1; }
 
 /* discover */
-.hall-count {
-  display: flex; align-items: center; gap: 22rpx; position: relative; overflow: hidden;
-  border-radius: 36rpx; padding: 28rpx 28rpx; margin: 24rpx 0 42rpx;
-  background: linear-gradient(115deg, #f4dfac, #f8eccb);
-  color: #72532a; border: 1px solid rgba(144,98,27,.13);
-}
-.hall-count::after { content: ""; position: absolute; right: -50rpx; top: -70rpx; width: 240rpx; height: 240rpx; border-radius: 50%; border: 24rpx solid rgba(255,255,255,.25); }
-.hall-count-copy { position: relative; z-index: 1; display: flex; flex-direction: column; }
-.hall-count-copy .num { font-family: Georgia, "Noto Serif SC", serif; font-size: 45rpx; font-weight: 700; line-height: 1.3; color: #50371b; }
-.hall-avatar-stack { display: flex; flex: none; }
-.hall-avatar-stack image, .hall-avatar-stack .avatar-text { width: 62rpx; height: 62rpx; border-radius: 50%; border: 4rpx solid #f6e8c1; margin-left: -16rpx; background: #fffdf7; }
-.hall-avatar-stack image:first-child, .hall-avatar-stack .avatar-text:first-child { margin-left: 0; }
-.hall-count-arrow { margin-left: auto; font-size: 46rpx; color: #8f6e3f; position: relative; z-index: 1; }
 .topic-grid { display: flex; flex-direction: column; gap: 18rpx; margin-bottom: 46rpx; }
 .topic-card {
   display: flex; flex-direction: column; gap: 8rpx; padding: 28rpx;
