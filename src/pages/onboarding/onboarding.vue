@@ -8,7 +8,7 @@
     <view class="page">
       <text class="eyebrow">FIRST HELLO</text>
       <view class="title" style="font-size:58rpx">先让同频的人，<br>认识你。</view>
-      <view class="small muted" style="margin:12rpx 0 28rpx">完善头像、昵称、性别、年龄和国家，再选 2–5 个兴趣。</view>
+      <view class="small muted" style="margin:12rpx 0 28rpx">完善头像、昵称、性别、年龄、国家和州/省，再选 2–5 个兴趣。</view>
       <view v-if="error" class="form-error">{{ error }}</view>
       <view v-if="loading" class="loading">正在准备你的资料…</view>
       <template v-else>
@@ -39,9 +39,24 @@
         </view>
         <view class="field">
           <text class="field-label">国家 / 地区</text>
-          <picker mode="selector" :range="countryNames" :value="countryIndex" @change="onCountryChange">
-            <view class="input picker-input">{{ countryNames[countryIndex] || '请选择国家 / 地区' }} <text class="muted">⌄</text></view>
-          </picker>
+          <view class="input picker-input" @tap="openPicker('country')">
+            <text class="picker-value" :class="{ placeholder: !countryLabel }">{{ countryLabel || '请选择国家 / 地区' }}</text>
+            <text class="muted">⌄</text>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">州 / 省</text>
+          <view class="input picker-input" :class="{ disabled: !countryId || stateLoading }" @tap="openPicker('state')">
+            <text class="picker-value" :class="{ placeholder: !stateLabel }">{{ stateLabel || statePlaceholder }}</text>
+            <text class="muted">⌄</text>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">城市 / 地区（可选）</text>
+          <view class="input picker-input" :class="{ disabled: !stateId }" @tap="openPicker('city')">
+            <text class="picker-value" :class="{ placeholder: !cityLabel }">{{ cityLabel || cityPlaceholder }}</text>
+            <text class="muted">⌄</text>
+          </view>
         </view>
 
         <view class="section-title" style="margin-top:34rpx">你的兴趣 <text class="small muted" style="font-family:inherit;font-weight:400;margin-left:10rpx">选 2–5 个</text></view>
@@ -56,6 +71,20 @@
         <button class="btn btn-primary btn-block" :disabled="saving" @tap="submit">{{ saving ? '正在完成…' : '完成资料，开始认识同频的人' }}</button>
         <view class="safe-bottom"></view>
       </template>
+      <SearchPicker
+        :visible="Boolean(activePicker)"
+        :title="pickerTitle"
+        :placeholder="pickerPlaceholder"
+        :keyword="pickerKeyword"
+        :options="pickerOptions"
+        :model-value="activeValue"
+        :loading="activePicker === 'city' && cityLoading"
+        :has-more="activePicker === 'city' && cityHasMore"
+        @close="closePicker"
+        @search="onPickerSearch"
+        @select="onPickerSelect"
+        @load-more="loadMoreCities"
+      />
     </view>
   </view>
 </template>
@@ -65,27 +94,45 @@ import { api } from '../../api/index.js';
 import { store } from '../../store/index.js';
 import { friendlyErrorMessage } from '../../utils/errors.js';
 import { uploadImage } from '../../api/upload.js';
+import SearchPicker from '../../components/SearchPicker.vue';
 
 export default {
+  components: { SearchPicker },
   data() {
     return {
       loading: true, saving: false, uploadingAvatar: false, error: '',
       avatarUrl: '', avatarMediaId: '', nickname: '', gender: '', age: '',
-      countryIndex: 0, countries: [], interestTags: [], selectedTagIds: [], bio: ''
+      countryId: '', stateId: '', cityId: '', cityLabel: '',
+      countries: [], states: [], cities: [], interestTags: [], selectedTagIds: [], bio: '',
+      activePicker: '', pickerKeyword: '',
+      stateLoading: false, cityLoading: false, cityHasMore: false,
+      cityPageNo: 1, cityKeyword: '', citySearchTimer: null, citySearchSeq: 0
     };
   },
   computed: {
-    countryNames() { return (this.countries || []).map(c => c.displayName); },
-    countryId() { return this.countries?.[this.countryIndex]?.countryId || ''; }
+    countryLabel() { const row = this.countries.find(c => String(c.countryId) === String(this.countryId)); return row ? (row.displayName || row.isoCode) : ''; },
+    stateLabel() { const row = this.states.find(s => String(s.stateId) === String(this.stateId)); return row ? (row.displayName || row.code) : ''; },
+    statePlaceholder() { if (!this.countryId) return '请先选择国家 / 地区'; if (this.stateLoading) return '加载州 / 省中…'; return this.states.length ? '请选择州 / 省' : '该国家/地区暂无州 / 省'; },
+    cityPlaceholder() { return this.stateId ? '请选择城市 / 地区' : '请先选择州 / 省'; },
+    activeValue() { if (this.activePicker === 'country') return this.countryId; if (this.activePicker === 'state') return this.stateId; return this.cityId; },
+    pickerTitle() { return this.activePicker === 'country' ? '选择国家 / 地区' : this.activePicker === 'state' ? '选择州 / 省' : '选择城市 / 地区'; },
+    pickerPlaceholder() { return this.activePicker === 'country' ? '搜索国家 / 地区' : this.activePicker === 'state' ? '搜索州 / 省' : '搜索城市 / 地区'; },
+    pickerOptions() {
+      const q = this.pickerKeyword.trim().toLowerCase();
+      if (this.activePicker === 'country') return this.countries.filter(c => !q || String(c.displayName || c.isoCode).toLowerCase().includes(q)).map(c => ({ value: c.countryId, label: c.displayName || c.isoCode }));
+      if (this.activePicker === 'state') return this.states.filter(s => !q || String(s.displayName || s.code).toLowerCase().includes(q)).map(s => ({ value: s.stateId, label: s.displayName || s.code }));
+      return this.cities.filter(c => !q || String(c.displayName || c.code).toLowerCase().includes(q)).map(c => ({ value: c.cityId, label: c.displayName || c.code }));
+    }
   },
   onLoad() { this.load(); },
+  onUnload() { clearTimeout(this.citySearchTimer); },
   methods: {
     back() { uni.navigateBack(); },
     async load() {
       this.loading = true; this.error = '';
       try {
         const [profile, countries, tags] = await Promise.all([
-          api.profile.getMyProfile(), this.loadAllCountries(), this.loadAllTags()
+          api.profile.getMyProfile(), api.dictionary.listAllCountries(), this.loadAllTags()
         ]);
         if (!store.token) { uni.reLaunch({ url: '/pages/welcome/welcome' }); return; }
         this.countries = countries; this.interestTags = tags;
@@ -93,24 +140,18 @@ export default {
         this.nickname = profile.nickname || '';
         this.gender = profile.gender || '';
         this.age = profile.age ? String(profile.age) : '';
-        const ci = countries.findIndex(c => String(c.countryId) === String(profile.countryId));
-        this.countryIndex = ci >= 0 ? ci : 0;
+        this.countryId = profile.countryId || '';
+        this.stateId = profile.stateId || '';
+        this.cityId = profile.cityId || '';
+        this.cityLabel = profile.cityName || '';
+        if (this.countryId) this.states = await api.dictionary.listAllStates(this.countryId);
+        if (this.stateId) await this.loadCities({ keyword: '' });
         this.selectedTagIds = (profile.interestTags || []).map(t => String(t.tagId)).slice(0, 5);
         this.bio = profile.bio || '';
         if (profile.onboardingCompleted) uni.reLaunch({ url: '/pages/discover/discover' });
       } catch (e) {
         this.error = friendlyErrorMessage(e, '资料加载没有成功，请稍后再试');
       } finally { this.loading = false; }
-    },
-    async loadAllCountries() {
-      const all = []; let pageNo = 1;
-      while (pageNo <= 10) {
-        const page = await api.dictionary.listCountries({ pageNo, pageSize: 50 });
-        all.push(...(page.items || []));
-        if (!page.hasMore) break;
-        pageNo += 1;
-      }
-      return all;
     },
     async loadAllTags() {
       const all = []; let pageNo = 1;
@@ -122,7 +163,52 @@ export default {
       }
       return all;
     },
-    onCountryChange(event) { this.countryIndex = Number(event.detail.value) || 0; },
+    openPicker(kind) {
+      if (kind === 'state' && !this.countryId) { uni.showToast({ title: '请先选择国家 / 地区', icon: 'none' }); return; }
+      if (kind === 'state' && this.stateLoading) { uni.showToast({ title: '州 / 省加载中，请稍候', icon: 'none' }); return; }
+      if (kind === 'city' && !this.stateId) { uni.showToast({ title: '请先选择州 / 省', icon: 'none' }); return; }
+      this.activePicker = kind; this.pickerKeyword = '';
+      if (kind === 'city' && !this.cities.length && !this.cityLoading) this.loadCities({ keyword: '' });
+    },
+    closePicker() { this.activePicker = ''; },
+    onPickerSearch(keyword) {
+      this.pickerKeyword = keyword || '';
+      if (this.activePicker !== 'city') return;
+      clearTimeout(this.citySearchTimer);
+      this.citySearchTimer = setTimeout(() => { this.loadCities({ keyword: this.pickerKeyword }); }, 250);
+    },
+    async onPickerSelect(opt) {
+      if (this.activePicker === 'country') {
+        this.countryId = opt.value; this.stateId = ''; this.cityId = ''; this.cityLabel = '';
+        this.states = []; this.cities = []; this.cityHasMore = false; this.activePicker = '';
+        this.stateLoading = true;
+        try { this.states = await api.dictionary.listAllStates(opt.value); }
+        catch (e) { this.error = friendlyErrorMessage(e, '州 / 省加载没有成功，请稍后再试'); }
+        finally { this.stateLoading = false; }
+      } else if (this.activePicker === 'state') {
+        this.stateId = opt.value; this.cityId = ''; this.cityLabel = ''; this.cities = []; this.cityHasMore = false; this.activePicker = '';
+        await this.loadCities({ keyword: '' });
+      } else {
+        this.cityId = opt.value; this.cityLabel = opt.label; this.activePicker = '';
+      }
+    },
+    async loadCities({ append = false, keyword = this.cityKeyword } = {}) {
+      if (!this.stateId) { this.cities = []; this.cityHasMore = false; return; }
+      const token = ++this.citySearchSeq;
+      this.cityKeyword = keyword || '';
+      if (!append) this.cityPageNo = 1;
+      this.cityLoading = true;
+      try {
+        const page = await api.dictionary.listCities(this.countryId, { stateId: this.stateId, keyword: keyword || undefined, pageNo: append ? this.cityPageNo + 1 : 1, pageSize: 50 });
+        if (token !== this.citySearchSeq) return;
+        this.cities = append ? this.cities.concat(page.items || []) : (page.items || []);
+        this.cityPageNo = page.pageNo || (append ? this.cityPageNo + 1 : 1);
+        this.cityHasMore = Boolean(page.hasMore);
+      } catch (e) {
+        if (token === this.citySearchSeq) { if (!append) this.cities = []; this.error = friendlyErrorMessage(e, '城市加载没有成功，请稍后再试'); }
+      } finally { if (token === this.citySearchSeq) this.cityLoading = false; }
+    },
+    loadMoreCities() { if (!this.cityLoading && this.cityHasMore) this.loadCities({ append: true, keyword: this.cityKeyword }); },
     toggleInterest(tagId) {
       const index = this.selectedTagIds.indexOf(tagId);
       if (index >= 0) { this.selectedTagIds.splice(index, 1); return; }
@@ -155,6 +241,7 @@ export default {
       const age = Number(this.age);
       if (!Number.isInteger(age) || age < 18 || age > 60) return '年龄需在 18–60 之间';
       if (!this.countryId) return '请选择国家 / 地区';
+      if (this.states.length && !this.stateId) return '请选择州 / 省';
       if (this.selectedTagIds.length < 2 || this.selectedTagIds.length > 5) return '请选择 2–5 个兴趣';
       if (this.bio.length > 80) return '简介不能超过 80 个字';
       return '';
@@ -167,13 +254,14 @@ export default {
       try {
         await api.profile.updateBasicProfile({
           avatarMediaId: this.avatarMediaId, nickname: this.nickname.trim(),
-          gender: this.gender, age: Number(this.age), countryId: this.countryId
+          gender: this.gender, age: Number(this.age), countryId: this.countryId,
+          stateId: this.stateId, cityId: this.cityId
         });
         await api.profile.updateInterests({ interestTagIds: this.selectedTagIds, bio: this.bio.trim() || null });
         await api.profile.completeOnboarding({});
         if (store.user) store.user = { ...store.user, onboardingCompleted: true };
         uni.showToast({ title: '资料完成，开始遇见同频的人', icon: 'none' });
-        setTimeout(() => uni.reLaunch({ url: '/pages/discover/discover' }), 350);
+        setTimeout(() => { uni.reLaunch({ url: '/pages/discover/discover' }); }, 350);
       } catch (e) {
         this.error = friendlyErrorMessage(e, '资料没有保存成功，请稍后再试');
       } finally { this.saving = false; }
@@ -189,6 +277,9 @@ export default {
 .gender-choice { flex: 1; text-align: center; padding: 20rpx 0; border: 1px solid rgba(23,61,53,.14); border-radius: 24rpx; background: #fffdf7; font-size: 27rpx; }
 .gender-choice.active { background: #173d35; color: #fffdf7; border-color: #173d35; }
 .picker-input { display: flex; align-items: center; justify-content: space-between; line-height: 92rpx; }
+.picker-input.disabled { background: #eee9dd; color: #a0aaa4; }
+.picker-value { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-value.placeholder { color: #9aa69e; }
 .interest-choice { font-size: 25rpx; padding: 12rpx 22rpx; }
 .interest-choice.active { background: #173d35; border-color: #173d35; color: #fffdf7; }
 </style>
